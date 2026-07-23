@@ -5,7 +5,7 @@
  * Node oracle and the browser verifier both import, so the verification they run
  * is byte-for-byte identical (appendix §1 "verifiability without a referee").
  *
- * The normative reference is docs/spec/appendix.md.
+ * The normative reference is the book appendix (see docs/spec/).
  */
 
 // Hashing & domain separation (§2)
@@ -64,16 +64,30 @@ export {
   type FingerprintCheck,
 } from "./fingerprint.ts";
 
-// Collections (§4)
+// The branch: genesis, chained signed roots, summary leaves, full audit (§2a, §7)
 export {
-  encodeLeaf,
-  decodeLeaf,
-  buildCollection,
-  verifyCollectionSignature,
-  collectionSigningHash,
-  leafInclusionProof,
-  type Collection,
-} from "./collection.ts";
+  createGenesis,
+  verifyGenesis,
+  genesisHash,
+  genesisSigningHash,
+  encodeGenesisPayload,
+  EntryKind,
+  encodeEntry,
+  encodeFingerprintLeaf,
+  encodeSummaryLeaf,
+  encodeChainSigLeaf,
+  chainLinkSigningHash,
+  extendBranch,
+  verifyChainLink,
+  auditBranch,
+  type Genesis,
+  type BranchEntry,
+  type SummaryTuple,
+  type ChainExtension,
+  type ChainLinkCheck,
+  type BranchDay,
+  type BranchAudit,
+} from "./branch.ts";
 
 // Four forces (§3)
 export { computeForces, type FourForces, type ForcesInput, type Fee } from "./forces.ts";
@@ -81,22 +95,27 @@ export { computeForces, type FourForces, type ForcesInput, type Fee } from "./fo
 // Anchor tuple (§2)
 export { type ResolvedAnchor, type AnchorStatus } from "./anchor.ts";
 
-// End-to-end verification (§10)
-export {
-  verifyObservation,
-  type VerifyInput,
-  type VerifyResult,
-  type VerifyStatus,
-  type LeafRecord,
-} from "./verify.ts";
+// Verification vocabulary (§10)
+export { type VerifyResult, type VerifyStatus } from "./verify.ts";
 
 // Published dataset schema + query resolver (§10.3)
 export {
-  resolveDatasetQuery,
+  resolveBranchQuery,
   hydrateFingerprint,
-  type DatasetQuery,
+  hydrateEntry,
+  hydrateGenesis,
+  hydrateDay,
+  publishFingerprint,
+  publishEntry,
+  publishGenesis,
+  type BranchQuery,
   type PublishedFingerprint,
-  type PublishedCollection,
+  type PublishedEntry,
+  type PublishedSummaryTuple,
+  type PublishedGenesis,
+  type PublishedBranch,
   type PublishedAnchor,
+  type PublishedAnchorRef,
+  type PublishedDay,
   type OracleIndex,
 } from "./dataset.ts";

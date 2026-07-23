@@ -2,14 +2,16 @@
  * Dataset store — the oracle's on-disk layout and its published form (§1 availability).
  *
  * Layout under a data directory:
- *   key.json                       { secretKey: hex }   (the oracle's key; keep private in real use)
- *   index.json                     OracleIndex
- *   pending.json                   observations created but not yet anchored
- *   days/<date>/collection.json    PublishedCollection (the committed leaves + signed root)
- *   days/<date>/anchor.json        PublishedAnchor (proof + cached resolution)
- *   days/<date>/observations.json  the datums, base64 (availability copy, off-chain by design)
+ *   key.json                       { secretKey: hex }  (PRIVATE — gitignored; back it up)
+ *   pending.json                   observations signed but not yet anchored (PRIVATE, operational)
+ *   index.json                     OracleIndex — unsigned quick-nav cache
+ *   branch.json                    PublishedBranch — genesis + anchor list (+ genesis anchor proof)
+ *   days/<date>/collection.json    PublishedDay — the extension's entries + roots
+ *   days/<date>/anchor.json        PublishedAnchor — .ots proof + cached resolution
+ *   days/<date>/observations.json  the raw datums, base64 (availability copy, off-chain by design)
  *
- * The days/ tree is exactly what a static host serves and the verifier fetches.
+ * index.json, branch.json and days/ are exactly what a static host serves and the
+ * verifier fetches. The chain data is the authority; index.json is a cache.
  */
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -18,13 +20,10 @@ import {
   bytesToHex,
   hexToBytes,
   bytesToBase64,
-  base64ToBytes,
-  encodeContext,
-  type Context,
-  type Fingerprint,
-  type PublishedCollection,
   type PublishedFingerprint,
   type PublishedAnchor,
+  type PublishedBranch,
+  type PublishedDay,
   type OracleIndex,
 } from "@top/core";
 
@@ -80,19 +79,7 @@ export function clearPending(dir: string): void {
   savePending(dir, []);
 }
 
-// ---- serialization helpers ----
-
-export function toPublishedFingerprint(fp: Fingerprint): PublishedFingerprint {
-  return {
-    version: fp.version,
-    commitment: bytesToHex(fp.commitment),
-    pubkey: bytesToHex(fp.pubkey),
-    sig: bytesToHex(fp.sig),
-    context: fp.context,
-  };
-}
-
-// ---- index ----
+// ---- index (cache) ----
 
 export function loadIndex(dir: string): OracleIndex | null {
   return readJson<OracleIndex>(join(dir, "index.json"));
@@ -102,35 +89,56 @@ export function saveIndex(dir: string, index: OracleIndex): void {
   writeJson(join(dir, "index.json"), index);
 }
 
+// ---- branch (genesis + anchors) ----
+
+export function loadBranch(dir: string): PublishedBranch | null {
+  return readJson<PublishedBranch>(join(dir, "branch.json"));
+}
+
+export function saveBranch(dir: string, branch: PublishedBranch): void {
+  writeJson(join(dir, "branch.json"), branch);
+}
+
 // ---- days ----
 
-export function loadCollection(dir: string, date: string): PublishedCollection | null {
-  return readJson<PublishedCollection>(join(dir, "days", date, "collection.json"));
+export function loadDay(dir: string, date: string): PublishedDay | null {
+  return readJson<PublishedDay>(join(dir, "days", date, "collection.json"));
 }
 
 export function loadAnchor(dir: string, date: string): PublishedAnchor | null {
   return readJson<PublishedAnchor>(join(dir, "days", date, "anchor.json"));
 }
 
+export function saveAnchor(dir: string, date: string, anchor: PublishedAnchor): void {
+  writeJson(join(dir, "days", date, "anchor.json"), anchor);
+}
+
 export function loadObservations(dir: string, date: string): { datumB64: string }[] {
   return readJson<{ datumB64: string }[]>(join(dir, "days", date, "observations.json")) ?? [];
+}
+
+/** All published days in chain order (per the index's day list). */
+export function loadAllDays(dir: string): PublishedDay[] {
+  const index = loadIndex(dir);
+  if (!index) return [];
+  const days: PublishedDay[] = [];
+  for (const date of index.days) {
+    const d = loadDay(dir, date);
+    if (d) days.push(d);
+  }
+  return days;
 }
 
 export function writeDay(
   dir: string,
   date: string,
-  collection: PublishedCollection,
+  day: PublishedDay,
   anchor: PublishedAnchor,
-  pending: PendingObservation[],
+  datums: { datumB64: string }[],
 ): void {
   const base = join(dir, "days", date);
-  writeJson(join(base, "collection.json"), collection);
+  writeJson(join(base, "collection.json"), day);
   writeJson(join(base, "anchor.json"), anchor);
-  // Availability copy of the datums, in leaf order.
-  writeJson(
-    join(base, "observations.json"),
-    pending.map((p) => ({ datumB64: p.datumB64 })),
-  );
+  // Availability copy of the datums, in leaf order (§1).
+  writeJson(join(base, "observations.json"), datums);
 }
-
-export { bytesToBase64, base64ToBytes, encodeContext };

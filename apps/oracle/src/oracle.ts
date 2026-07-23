@@ -1,42 +1,108 @@
 /**
- * Oracle logic (appendix §10.1–2).
+ * Oracle logic (appendix §10.1–2, over the §2a branch).
  *
- * observe(): sign an observation now (§2 — the observer signs at observe time) and
- * queue it. anchorDay(): batch the day's queued observations into a Merkle tree,
- * sign the root (§4), anchor the root via the injected AnchorProvider, and publish
- * the dataset (§1 availability). The provider is the only thing that touches the
- * network; swap MockAnchor for OpenTimestampsAnchor to go from an offline demo to a
- * real Bitcoin anchor.
+ * init(): create the branch genesis (proof of possession) and anchor the genesis
+ * hash itself — "the chain begins with a genesis inscription". observe(): sign an
+ * observation now (§2 — the observer signs at observe time) and queue it.
+ * anchorDay(): extend the branch — append the queued fingerprints plus a §7
+ * summary leaf, sign the extension against the previous anchored root, anchor the
+ * new root, publish. upgradeAnchors(): try to upgrade pending OpenTimestamps
+ * proofs to Bitcoin-attested ones and refresh the cached resolutions.
+ *
+ * The provider is the only thing that touches the network; swap MockAnchor for
+ * OpenTimestampsAnchor to go from an offline demo to a real Bitcoin anchor.
  */
 
 import {
   createFingerprint,
-  buildCollection,
-  makeContext,
-  publicKey,
+  createGenesis,
+  genesisHash,
+  extendBranch,
+  auditBranch,
+  hydrateGenesis,
+  hydrateEntry,
+  hydrateDay,
   hydrateFingerprint,
+  publishEntry,
+  publishGenesis,
+  makeContext,
   bytesToHex,
+  hexToBytes,
   bytesToBase64,
+  base64ToBytes,
   PROTOCOL_VERSION,
+  type BranchEntry,
   type Fingerprint,
-  type PublishedCollection,
+  type SummaryTuple,
   type PublishedAnchor,
+  type PublishedBranch,
+  type PublishedDay,
   type OracleIndex,
+  type BranchAudit,
 } from "@top/core";
-import { isMockReceipt, type AnchorProvider } from "@top/anchor-ots";
+import { isMockReceipt, type AnchorProvider, type AnchorReceipt } from "@top/anchor-ots";
 import * as store from "./store.ts";
 
-export function initOracle(dir: string, secretKey: Uint8Array, category: string): OracleIndex {
-  store.saveSecretKey(dir, secretKey);
+function toPublishedAnchor(receipt: AnchorReceipt, rootHex: string, resolvedStatus: {
+  status: "CONFIRMED" | "PENDING";
+  blockHeight?: number;
+  blockTime?: number;
+}): PublishedAnchor {
+  return {
+    root: rootHex,
+    proof: bytesToBase64(receipt.proof),
+    upgraded: receipt.upgraded,
+    resolved: resolvedStatus,
+    mock: isMockReceipt(receipt),
+  };
+}
+
+async function stampAndResolve(
+  provider: AnchorProvider,
+  root: Uint8Array,
+): Promise<PublishedAnchor> {
+  const receipt = await provider.stamp(root);
+  const resolved = await provider.resolve(root, receipt);
+  return toPublishedAnchor(receipt, bytesToHex(root), {
+    status: resolved.status,
+    ...(resolved.blockHeight !== undefined ? { blockHeight: resolved.blockHeight } : {}),
+    ...(resolved.blockTime !== undefined ? { blockTime: resolved.blockTime } : {}),
+  });
+}
+
+export async function initOracle(
+  dir: string,
+  secretKey: Uint8Array,
+  category: string,
+  provider: AnchorProvider,
+): Promise<{ index: OracleIndex; branch: PublishedBranch }> {
+  const genesis = createGenesis(category, secretKey);
+  const gHash = genesisHash(genesis);
+
+  // "The chain begins with a genesis inscription" — anchor the genesis hash itself.
+  const genesisAnchor = await stampAndResolve(provider, gHash);
+
+  const branch: PublishedBranch = {
+    version: PROTOCOL_VERSION,
+    category,
+    genesis: publishGenesis(genesis),
+    genesisHash: bytesToHex(gHash),
+    genesisAnchor,
+    anchors: [],
+  };
   const index: OracleIndex = {
     version: PROTOCOL_VERSION,
     category,
-    pubkey: bytesToHex(publicKey(secretKey)),
+    pubkey: branch.genesis.pubkey,
+    genesisHash: branch.genesisHash,
     days: [],
   };
+
+  store.saveSecretKey(dir, secretKey);
+  store.saveBranch(dir, branch);
   store.saveIndex(dir, index);
   store.clearPending(dir);
-  return index;
+  return { index, branch };
 }
 
 export function observe(dir: string, datum: Uint8Array, timestamp: number): Fingerprint {
@@ -46,63 +112,141 @@ export function observe(dir: string, datum: Uint8Array, timestamp: number): Fing
   if (!sk) throw new Error("oracle key missing");
   const ctx = makeContext(index.category, timestamp);
   const fp = createFingerprint(datum, ctx, sk);
-  store.appendPending(dir, datum, store.toPublishedFingerprint(fp));
+  store.appendPending(dir, datum, {
+    version: fp.version,
+    commitment: bytesToHex(fp.commitment),
+    pubkey: bytesToHex(fp.pubkey),
+    sig: bytesToHex(fp.sig),
+    context: fp.context,
+  });
   return fp;
 }
 
-export interface AnchorResult {
-  collection: PublishedCollection;
+export interface AnchorDayResult {
+  day: PublishedDay;
   anchor: PublishedAnchor;
+  leafCount: number;
 }
 
 export async function anchorDay(
   dir: string,
   date: string,
   provider: AnchorProvider,
-): Promise<AnchorResult> {
+): Promise<AnchorDayResult> {
   const index = store.loadIndex(dir);
-  if (!index) throw new Error("oracle not initialized");
+  const branch = store.loadBranch(dir);
+  if (!index || !branch) throw new Error("oracle not initialized");
   const sk = store.loadSecretKey(dir);
   if (!sk) throw new Error("oracle key missing");
+  if (index.days.includes(date)) throw new Error(`an extension for ${date} is already anchored`);
+  const lastDate = index.days[index.days.length - 1];
+  if (lastDate && date <= lastDate) {
+    throw new Error(`the chain is append-only: ${date} does not follow ${lastDate}`);
+  }
 
   const pending = store.loadPending(dir);
   if (pending.length === 0) throw new Error("no pending observations to anchor");
 
-  const fps: Fingerprint[] = pending.map((p) => hydrateFingerprint(p.fingerprint));
-  const collection = buildCollection(fps, index.category, date, sk);
+  // Reconstruct the full log from the published days (the chain is the authority).
+  const publishedDays = store.loadAllDays(dir);
+  const log: BranchEntry[] = publishedDays.flatMap((d) => d.entries.map(hydrateEntry));
+  const prevRootHex = branch.anchors[branch.anchors.length - 1]?.root ?? branch.genesisHash;
 
-  const publishedCollection: PublishedCollection = {
-    version: collection.version,
+  // The day's segment: the signed observations, then a §7 summary of every past anchor.
+  const newEntries: BranchEntry[] = pending.map((p) => ({
+    kind: "fingerprint",
+    fingerprint: hydrateFingerprint(p.fingerprint),
+  }));
+  if (branch.anchors.length > 0) {
+    const tuples: SummaryTuple[] = branch.anchors.map((a) => {
+      const dayAnchor = store.loadAnchor(dir, a.date);
+      return {
+        root: hexToBytes(a.root),
+        block: dayAnchor?.resolved?.blockHeight ?? 0,
+        valueSpent: dayAnchor?.mock ? "mock" : "aggregated (OTS)",
+        leafCount: a.leafCount,
+      };
+    });
+    newEntries.push({ kind: "summary", tuples });
+  }
+
+  const ext = extendBranch(log, newEntries, hexToBytes(prevRootHex), sk);
+  const anchor = await stampAndResolve(provider, ext.root);
+
+  const day: PublishedDay = {
+    version: PROTOCOL_VERSION,
     category: index.category,
     date,
-    pubkey: bytesToHex(collection.pubkey),
-    root: bytesToHex(collection.root),
-    sig: bytesToHex(collection.sig),
-    leaves: pending.map((p) => p.fingerprint),
+    pubkey: index.pubkey,
+    prevRoot: prevRootHex,
+    root: bytesToHex(ext.root),
+    entries: ext.entries.slice(log.length).map(publishEntry),
   };
 
-  const receipt = await provider.stamp(collection.root);
-  const resolved = await provider.resolve(collection.root, receipt);
+  store.writeDay(dir, date, day, anchor, pending.map((p) => ({ datumB64: p.datumB64 })));
+  branch.anchors.push({
+    date,
+    root: day.root,
+    prevRoot: prevRootHex,
+    leafCount: ext.entries.length,
+  });
+  store.saveBranch(dir, branch);
+  index.days.push(date);
+  store.saveIndex(dir, index);
+  store.clearPending(dir);
 
-  const publishedAnchor: PublishedAnchor = {
-    root: bytesToHex(collection.root),
-    proof: bytesToBase64(receipt.proof),
-    upgraded: receipt.upgraded,
-    resolved: {
+  return { day, anchor, leafCount: ext.entries.length };
+}
+
+export interface UpgradeReport {
+  target: string;
+  before: string;
+  after: string;
+  skipped?: string;
+}
+
+/** Upgrade pending OTS proofs (genesis + every day) and refresh cached resolutions. */
+export async function upgradeAnchors(
+  dir: string,
+  provider: AnchorProvider,
+): Promise<UpgradeReport[]> {
+  const branch = store.loadBranch(dir);
+  if (!branch) throw new Error("oracle not initialized");
+  const reports: UpgradeReport[] = [];
+
+  async function upgradeOne(target: string, anchor: PublishedAnchor): Promise<PublishedAnchor> {
+    const before = anchor.resolved?.status ?? "PENDING";
+    if (anchor.mock) {
+      reports.push({ target, before, after: before, skipped: "mock anchor — nothing to upgrade" });
+      return anchor;
+    }
+    const receipt: AnchorReceipt = { proof: base64ToBytes(anchor.proof), upgraded: anchor.upgraded };
+    const upgraded = await provider.upgrade(receipt);
+    const resolved = await provider.resolve(hexToBytes(anchor.root), upgraded);
+    const next = toPublishedAnchor(upgraded, anchor.root, {
       status: resolved.status,
       ...(resolved.blockHeight !== undefined ? { blockHeight: resolved.blockHeight } : {}),
       ...(resolved.blockTime !== undefined ? { blockTime: resolved.blockTime } : {}),
-    },
-    mock: isMockReceipt(receipt),
-  };
-
-  store.writeDay(dir, date, publishedCollection, publishedAnchor, pending);
-  if (!index.days.includes(date)) {
-    index.days.push(date);
-    index.days.sort();
-    store.saveIndex(dir, index);
+    });
+    reports.push({ target, before, after: next.resolved?.status ?? "PENDING" });
+    return next;
   }
-  store.clearPending(dir);
 
-  return { collection: publishedCollection, anchor: publishedAnchor };
+  if (branch.genesisAnchor) {
+    branch.genesisAnchor = await upgradeOne("genesis", branch.genesisAnchor);
+    store.saveBranch(dir, branch);
+  }
+  for (const a of branch.anchors) {
+    const dayAnchor = store.loadAnchor(dir, a.date);
+    if (dayAnchor) store.saveAnchor(dir, a.date, await upgradeOne(a.date, dayAnchor));
+  }
+  return reports;
+}
+
+/** Walk the local chain the way an external auditor would. */
+export function auditLocal(dir: string): BranchAudit {
+  const branch = store.loadBranch(dir);
+  if (!branch) throw new Error("oracle not initialized");
+  const days = store.loadAllDays(dir);
+  return auditBranch(hydrateGenesis(branch.genesis), days.map(hydrateDay));
 }

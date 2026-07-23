@@ -32,11 +32,38 @@ One integer format, everywhere. `encodeUvarint` / `decodeUvarint`.
 string(version) || string(category) || uint(timestamp)
 ```
 
-**Collection leaf** (`encodeLeaf`) — the canonical record for a fingerprint as it
-sits in a collection's Merkle tree:
+**Genesis payload** (`encodeGenesisPayload`, §2a) — what the branch key signs as
+proof of possession; the branch id is `H(Genesis, payload, sig)`:
 ```
-string(version) || bytes(commitment) || bytes(pubkey) || bytes(sig) || bytes(encodeContext(context))
+string(version) || string(category) || bytes(pubkey) || byte(hasParent) || [bytes(parentGenesisHash)]
 ```
 
-Because leaf bytes are what the Merkle tree commits to, `encodeLeaf` must be stable
-forever for `v1`. A format change is a new version tag, not an edit.
+### Branch log entries
+
+Every leaf in the branch's Merkle log starts with a **one-byte entry-type
+discriminant**, so no entry of one kind can be parsed as another (`branch.ts`,
+`EntryKind`):
+
+**Fingerprint entry** (`0x01`) — a signed observation:
+```
+byte(0x01) || string(version) || bytes(commitment) || bytes(pubkey) || bytes(sig) || bytes(encodeContext(context))
+```
+
+**Chain-signature entry** (`0x02`) — sig_n, the rightmost leaf of every anchored
+root (§2a):
+```
+byte(0x02) || bytes(sig)
+```
+
+**Summary entry** (`0x03`) — the §7 self-index; one tuple per past anchor:
+```
+byte(0x03) || uint(count) || count × ( bytes(root) || uint(block) || string(valueSpent) || uint(leafCount) )
+```
+`block` is `0` while that anchor's Bitcoin attestation is still pending at summary
+time; `valueSpent` is a decimal sat count, `"aggregated (OTS)"` under
+OpenTimestamps, or `"mock"` for mock anchors (see
+[anchoring.md](anchoring.md)). The summary is a cache; the chain data is the
+authority, and the audit checks the cache against it.
+
+Because entry bytes are what the Merkle log commits to, these encodings must be
+stable forever for `v1`. A format change is a new version tag, not an edit.

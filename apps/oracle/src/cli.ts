@@ -2,11 +2,16 @@
 /**
  * Tree of Proof oracle CLI (appendix §10.1–2).
  *
- *   init     initialize an oracle (key + category) in a data directory
- *   observe  sign one observation and queue it for the day
- *   anchor   build & sign the day's Merkle root and anchor it
+ *   init     create the branch: key, genesis (proof of possession), genesis anchor
+ *   observe  sign one observation and queue it for the next anchor
+ *   anchor   extend the chain: batch pending observations + summary, sign, anchor
+ *   upgrade  upgrade pending OpenTimestamps proofs to Bitcoin-attested ones
+ *   audit    walk the whole chain back to the genesis, the way a stranger would
  *   show     print the oracle's published state
  *   verify   run the §10 verifier against the published dataset
+ *
+ * Anchoring defaults to a MOCK provider (offline, loudly labeled). Pass --ots for
+ * real OpenTimestamps anchoring.
  *
  * Run with Node ≥ 23.6 (TypeScript sources run directly):
  *   node apps/oracle/src/cli.ts <command> [options]
@@ -18,11 +23,11 @@ import {
   hexToBytes,
   bytesToHex,
   utf8ToBytes,
-  resolveDatasetQuery,
+  resolveBranchQuery,
 } from "@top/core";
 import { MockAnchor, OpenTimestampsAnchor, type AnchorProvider } from "@top/anchor-ots";
 import * as store from "./store.ts";
-import { initOracle, observe, anchorDay } from "./oracle.ts";
+import { initOracle, observe, anchorDay, upgradeAnchors, auditLocal } from "./oracle.ts";
 import { fetchReykjavikWeather, textReading } from "./observe.ts";
 
 function todayUTC(): string {
@@ -38,6 +43,21 @@ function requireDir(dir: string | undefined): string {
   return dir;
 }
 
+function pickProvider(values: {
+  ots?: boolean;
+  "mock-pending"?: boolean;
+  height?: string;
+  btime?: string;
+}): AnchorProvider {
+  if (values.ots) return new OpenTimestampsAnchor();
+  if (values["mock-pending"]) return new MockAnchor({ confirmed: false });
+  return new MockAnchor({
+    confirmed: true,
+    blockHeight: values.height ? Number(values.height) : 900_000,
+    blockTime: values.btime ? Number(values.btime) : nowUnix(),
+  });
+}
+
 async function main(): Promise<void> {
   const command = process.argv[2];
   const argv = process.argv.slice(3);
@@ -50,15 +70,23 @@ async function main(): Promise<void> {
           dir: { type: "string" },
           category: { type: "string", default: "weather/reykjavik" },
           key: { type: "string" },
+          ots: { type: "boolean", default: false },
+          "mock-pending": { type: "boolean", default: false },
+          height: { type: "string" },
+          btime: { type: "string" },
         },
       });
       const dir = requireDir(values.dir);
       const sk = values.key ? hexToBytes(values.key) : generateSecretKey();
-      const index = initOracle(dir, sk, values.category!);
-      console.log(`initialized oracle in ${dir}`);
-      console.log(`  category: ${index.category}`);
-      console.log(`  pubkey:   ${index.pubkey}`);
-      if (!values.key) console.log(`  secret:   ${bytesToHex(sk)} (saved to ${store.keyPath(dir)})`);
+      const { index, branch } = await initOracle(dir, sk, values.category!, pickProvider(values));
+      console.log(`initialized branch in ${dir}`);
+      console.log(`  category:     ${index.category}`);
+      console.log(`  pubkey:       ${index.pubkey}`);
+      console.log(`  genesis hash: ${branch.genesisHash}`);
+      console.log(
+        `  genesis anchor: ${branch.genesisAnchor?.resolved?.status}${branch.genesisAnchor?.mock ? " (MOCK — not a real Bitcoin anchor)" : " (OpenTimestamps)"}`,
+      );
+      if (!values.key) console.log(`  secret key saved to ${store.keyPath(dir)} — BACK IT UP; it is gitignored`);
       break;
     }
 
@@ -103,26 +131,44 @@ async function main(): Promise<void> {
       });
       const dir = requireDir(values.dir);
       const date = values.date ?? todayUTC();
+      const { day, anchor, leafCount } = await anchorDay(dir, date, pickProvider(values));
+      console.log(`anchored extension ${date} (${day.entries.length} new entries, log now ${leafCount} leaves)`);
+      console.log(`  root:      ${day.root}`);
+      console.log(`  prev root: ${day.prevRoot}`);
+      console.log(
+        `  anchor:    ${anchor.resolved?.status}${anchor.mock ? " (MOCK — not a real Bitcoin anchor)" : " (OpenTimestamps)"}`,
+      );
+      if (anchor.resolved?.blockHeight) console.log(`  block:     ${anchor.resolved.blockHeight}`);
+      break;
+    }
 
-      let provider: AnchorProvider;
-      if (values.ots) {
-        provider = new OpenTimestampsAnchor();
-      } else if (values["mock-pending"]) {
-        provider = new MockAnchor({ confirmed: false });
-      } else {
-        // Default: a confirmed MOCK anchor so the offline demo verifies. Not a real anchor.
-        provider = new MockAnchor({
-          confirmed: true,
-          blockHeight: values.height ? Number(values.height) : 900_000,
-          blockTime: values.btime ? Number(values.btime) : nowUnix(),
-        });
+    case "upgrade": {
+      const { values } = parseArgs({ args: argv, options: { dir: { type: "string" } } });
+      const dir = requireDir(values.dir);
+      const reports = await upgradeAnchors(dir, new OpenTimestampsAnchor());
+      for (const r of reports) {
+        console.log(
+          `${r.target}: ${r.before} -> ${r.after}${r.skipped ? ` (${r.skipped})` : ""}`,
+        );
       }
+      const stillPending = reports.some((r) => !r.skipped && r.after !== "CONFIRMED");
+      if (stillPending) {
+        console.log("some anchors are still awaiting a Bitcoin attestation — try again in a few hours");
+        process.exitCode = 1;
+      }
+      break;
+    }
 
-      const { collection, anchor } = await anchorDay(dir, date, provider);
-      console.log(`anchored ${collection.leaves.length} observation(s) for ${date}`);
-      console.log(`  root:   ${collection.root}`);
-      console.log(`  anchor: ${anchor.resolved?.status}${anchor.mock ? " (MOCK — not a real Bitcoin anchor)" : ""}`);
-      if (anchor.resolved?.blockHeight) console.log(`  block:  ${anchor.resolved.blockHeight}`);
+    case "audit": {
+      const { values } = parseArgs({ args: argv, options: { dir: { type: "string" } } });
+      const dir = requireDir(values.dir);
+      const audit = auditLocal(dir);
+      console.log(`links verified: ${audit.linksVerified}`);
+      if (audit.ok) console.log("chain OK: every link signature and consistency proof verifies back to the genesis");
+      else {
+        for (const f of audit.failures) console.log(`FAIL: ${f}`);
+        process.exitCode = 1;
+      }
       break;
     }
 
@@ -130,12 +176,22 @@ async function main(): Promise<void> {
       const { values } = parseArgs({ args: argv, options: { dir: { type: "string" } } });
       const dir = requireDir(values.dir);
       const index = store.loadIndex(dir);
-      if (!index) throw new Error("oracle not initialized");
-      console.log(`category: ${index.category}`);
-      console.log(`pubkey:   ${index.pubkey}`);
-      console.log(`days:     ${index.days.length ? index.days.join(", ") : "(none anchored)"}`);
+      const branch = store.loadBranch(dir);
+      if (!index || !branch) throw new Error("oracle not initialized");
+      console.log(`category:     ${index.category}`);
+      console.log(`pubkey:       ${index.pubkey}`);
+      console.log(`genesis hash: ${index.genesisHash}`);
+      console.log(
+        `genesis anchor: ${branch.genesisAnchor?.resolved?.status ?? "none"}${branch.genesisAnchor?.mock ? " (MOCK)" : ""}`,
+      );
+      for (const a of branch.anchors) {
+        const dayAnchor = store.loadAnchor(dir, a.date);
+        console.log(
+          `  ${a.date}  root ${a.root.slice(0, 16)}…  leaves ${a.leafCount}  anchor ${dayAnchor?.resolved?.status ?? "?"}${dayAnchor?.mock ? " (MOCK)" : ""}`,
+        );
+      }
       const pending = store.loadPending(dir);
-      console.log(`pending:  ${pending.length} observation(s) awaiting anchor`);
+      console.log(`pending: ${pending.length} observation(s) awaiting anchor`);
       break;
     }
 
@@ -153,21 +209,25 @@ async function main(): Promise<void> {
       if (!values.pubkey || !values.date || values.observation === undefined) {
         throw new Error("verify: --pubkey, --date and --observation are required");
       }
-      const result = resolveDatasetQuery({
-        collection: store.loadCollection(dir, values.date),
+      const result = resolveBranchQuery({
+        branch: store.loadBranch(dir),
+        days: store.loadAllDays(dir).filter((d) => d.date <= values.date!),
         anchor: store.loadAnchor(dir, values.date),
         queryPubkeyHex: values.pubkey,
         queryDate: values.date,
         observation: utf8ToBytes(values.observation),
       });
       console.log(`${result.status}: ${result.reason}`);
+      if (result.details.linksVerified !== undefined) {
+        console.log(`  chain links verified: ${result.details.linksVerified}`);
+      }
       if (result.details.blockHeight) console.log(`  block ${result.details.blockHeight}`);
       process.exitCode = result.status === "VERIFIED" ? 0 : 1;
       break;
     }
 
     default:
-      console.log("usage: cli.ts <init|observe|anchor|show|verify> [options]");
+      console.log("usage: cli.ts <init|observe|anchor|upgrade|audit|show|verify> [options]");
       process.exitCode = 2;
   }
 }

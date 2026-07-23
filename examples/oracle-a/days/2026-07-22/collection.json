@@ -1,0 +1,56 @@
+{
+  "version": "v1",
+  "category": "weather/reykjavik",
+  "date": "2026-07-22",
+  "pubkey": "cc862c52f034e21b4123c96635d85b81e41a9c518714afbcc696e2e33035954a",
+  "prevRoot": "ea50facafedfd8a758bcf76524c3d9941ba909715d5ee072cbd8eefffe7cca1e",
+  "root": "e276349c3a0c075bdd26961cd47bf9bc0c956e46bcecfe0d99e872e11c96a46a",
+  "entries": [
+    {
+      "kind": "fingerprint",
+      "fingerprint": {
+        "version": "v1",
+        "commitment": "7132187dc1311a7a88c61296b40d69e54ebb63acb861b7771b13bd1dc0fb44f8",
+        "pubkey": "cc862c52f034e21b4123c96635d85b81e41a9c518714afbcc696e2e33035954a",
+        "sig": "e59afb226d1fd1c86f34f7758e54adf1b7f6e57be01a288e924f9dfd880c4e3c902a830ed758af70842f9e10b7f57b16cee3c0662796fc4c5ee08a1a23310cff",
+        "context": {
+          "version": "v1",
+          "category": "weather/reykjavik",
+          "timestamp": 1784766724
+        }
+      }
+    },
+    {
+      "kind": "fingerprint",
+      "fingerprint": {
+        "version": "v1",
+        "commitment": "3175b469cf5ff68bcb8c2e6e9cf2a2d700e18d64ade501e89d4aff655b4b1521",
+        "pubkey": "cc862c52f034e21b4123c96635d85b81e41a9c518714afbcc696e2e33035954a",
+        "sig": "4bd12835cb56dcc34460ed93df511a1e9211804dff8781243ef5cf5cd22232a574fda9cb66577e4df5c0244d1e624d6eb1a2386ad29b9f72475a52b8c015a0ea",
+        "context": {
+          "version": "v1",
+          "category": "weather/reykjavik",
+          "timestamp": 1784766728
+        }
+      }
+    },
+    {
+      "kind": "fingerprint",
+      "fingerprint": {
+        "version": "v1",
+        "commitment": "7d78b92ea0dabe16028f8cfcb9d00a3efa10a3121a39676ebf48559d85f4d06b",
+        "pubkey": "cc862c52f034e21b4123c96635d85b81e41a9c518714afbcc696e2e33035954a",
+        "sig": "99465ec858da5baa1aa551e1d7842597f92540f73174cdba79793e5fed7200943010ee01d1435ee58a6bfd45c6df30abcb4b5fa66d281ed5e1065d07c9679de6",
+        "context": {
+          "version": "v1",
+          "category": "weather/reykjavik",
+          "timestamp": 1784766732
+        }
+      }
+    },
+    {
+      "kind": "chainsig",
+      "sig": "5da376013820995fe9462d130b406e630ab253286dec99a57f804adb47da09028a502c5ce9c0dc97ae90bd5af3de577952e41633513486b5aac0c9cdb932088c"
+    }
+  ]
+}

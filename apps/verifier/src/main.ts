@@ -2,17 +2,22 @@
  * Verifier controller (appendix §10.3).
  *
  * Everything here is browser-side. It fetches the oracle's published dataset (the
- * §1 availability layer) and runs `resolveDatasetQuery` from `@top/core` — the same
- * decision procedure the oracle and the tests use. No verification logic lives in
- * this file; it only wires the DOM to the core.
+ * §1 availability layer) and runs `resolveBranchQuery` from `@top/core` — the same
+ * decision procedure the oracle CLI and the tests use. No verification logic lives
+ * in this file; it only wires the DOM to the core.
+ *
+ * On every query the core re-audits the WHOLE chain in the browser: the genesis
+ * proof of possession, every link signature, and every RFC 6962 consistency proof
+ * up to the queried date. "An agent in an audit walks the chain."
  */
 
 import {
-  resolveDatasetQuery,
+  resolveBranchQuery,
   base64ToBytes,
   utf8ToBytes,
   type OracleIndex,
-  type PublishedCollection,
+  type PublishedBranch,
+  type PublishedDay,
   type PublishedAnchor,
   type VerifyResult,
 } from "@top/core";
@@ -30,6 +35,7 @@ const els = {
   verdict: $<HTMLDivElement>("verdict"),
   reason: $<HTMLDivElement>("reason"),
   meta: $<HTMLDivElement>("meta"),
+  chain: $<HTMLDivElement>("chain"),
   anchorNote: $<HTMLParagraphElement>("anchor-note"),
 };
 
@@ -40,6 +46,8 @@ async function getJson<T>(path: string): Promise<T | null> {
   if (!res.ok) return null;
   return (await res.json()) as T;
 }
+
+let index: OracleIndex | null = null;
 
 async function loadDayPrefill(date: string): Promise<void> {
   els.prefill.innerHTML = '<option value="">— pick one —</option>';
@@ -61,23 +69,38 @@ function render(result: VerifyResult, anchor: PublishedAnchor | null): void {
   els.verdict.className = `verdict v-${result.status}`;
   els.verdict.textContent = result.status;
   els.reason.textContent = result.reason;
+
   const bits: string[] = [];
   if (result.details.blockHeight) bits.push(`Bitcoin block ${result.details.blockHeight}`);
   if (result.details.root) bits.push(`root ${result.details.root.slice(0, 16)}…`);
   els.meta.textContent = bits.join("  ·  ");
+
+  const links = result.details.linksVerified;
+  els.chain.textContent =
+    links === undefined
+      ? ""
+      : result.status === "REJECTED" && result.reason.includes("chain is broken")
+        ? `⛓ chain audit FAILED after ${links} verified link(s)`
+        : `⛓ chain audited in this browser: genesis → ${links} link(s), every signature and consistency proof checked`;
+
   els.anchorNote.textContent = anchor?.mock
-    ? "⚠ This demo dataset uses a MOCK anchor — not a real Bitcoin timestamp. Re-run the oracle with `anchor --ots` for a real OpenTimestamps proof."
-    : "";
+    ? "⚠ This dataset uses a MOCK anchor — not a real Bitcoin timestamp. Re-run the oracle with `anchor --ots` for a real OpenTimestamps proof."
+    : anchor && anchor.resolved?.status !== "CONFIRMED"
+      ? "⏳ Real OpenTimestamps proof, waiting for its Bitcoin attestation. Run `oracle upgrade` once the calendar has anchored (typically a few hours), then republish."
+      : "";
 }
 
 async function verify(): Promise<void> {
   const date = els.date.value;
-  const [collection, anchor] = await Promise.all([
-    getJson<PublishedCollection>(`data/days/${date}/collection.json`),
+  const dates = (index?.days ?? []).filter((d) => d <= date);
+  const [branch, anchor, ...days] = await Promise.all([
+    getJson<PublishedBranch>("data/branch.json"),
     getJson<PublishedAnchor>(`data/days/${date}/anchor.json`),
+    ...dates.map((d) => getJson<PublishedDay>(`data/days/${d}/collection.json`)),
   ]);
-  const result = resolveDatasetQuery({
-    collection,
+  const result = resolveBranchQuery({
+    branch,
+    days: days.filter((d): d is PublishedDay => d !== null),
     anchor,
     queryPubkeyHex: els.pubkey.value.trim(),
     queryDate: date,
@@ -87,7 +110,7 @@ async function verify(): Promise<void> {
 }
 
 async function init(): Promise<void> {
-  const index = await getJson<OracleIndex>("data/index.json");
+  index = await getJson<OracleIndex>("data/index.json");
   if (!index) {
     els.reason.textContent = "no dataset found at data/index.json";
     return;
@@ -100,7 +123,11 @@ async function init(): Promise<void> {
     opt.textContent = day;
     els.date.appendChild(opt);
   }
-  if (index.days[0]) await loadDayPrefill(index.days[0]);
+  const latest = index.days[index.days.length - 1];
+  if (latest) {
+    els.date.value = latest;
+    await loadDayPrefill(latest);
+  }
 
   els.date.addEventListener("change", () => void loadDayPrefill(els.date.value));
   els.prefill.addEventListener("change", () => {

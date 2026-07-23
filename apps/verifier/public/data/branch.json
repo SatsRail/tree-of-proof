@@ -1,0 +1,28 @@
+{
+  "version": "v1",
+  "category": "weather/reykjavik",
+  "genesis": {
+    "version": "v1",
+    "category": "weather/reykjavik",
+    "pubkey": "cc862c52f034e21b4123c96635d85b81e41a9c518714afbcc696e2e33035954a",
+    "sig": "ffdc8bdd02f2b30a8e42abe152595f88557d7ec316e0a922c85ad9838ce1227e70a7cde85030883fcbb02bd5c4eb82ff0ab76773fbb6de004519e7f097e68dab"
+  },
+  "genesisHash": "ea50facafedfd8a758bcf76524c3d9941ba909715d5ee072cbd8eefffe7cca1e",
+  "genesisAnchor": {
+    "root": "ea50facafedfd8a758bcf76524c3d9941ba909715d5ee072cbd8eefffe7cca1e",
+    "proof": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEI6lD6yv7f2KdYvPdlJMPZlBupCXFdXuByy9ju//58yh7wEIyELuDSYkd8+4uJJo0hlWUI//AQIlAY1FCSlhNiJPaY5ZukEwjxICHCc3qEiCj6rFxumcrIjkILCYjRbLNy75ZHLNWqGkk/CPEEamFg+fAInxthAhPILLgAg9/jDS75DI4qKWh0dHBzOi8vZmlubmV5LmNhbGVuZGFyLmV0ZXJuaXR5d2FsbC5jb20v//AIKl/Wu+E2InEI8CCEovwKgIgnN2G6Pxk2EEDSBnNlN1z2k5asI17Y/1M4mAjwEI6rULh+VEwwK/Yid4tLBYgI8CADys0kVRFB70JteAN/Wfz5VVh/OH/UKI6H1FhR1zUomAjxIJzY2H83CINuGMoYIebjJE1hscJwU0LFQn4+ebYlswJOCPEEamFg+fAIonWtVtCUFHEAg9/jDS75DI4vLmh0dHBzOi8vYWxpY2UuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZy//8BAseGqWW0Zk0Pfm6UIBqbPfCPAgfdFoFzxwRt9fJQL67hdkLaysqTJO05XYzapnuyU9pxEI8QRqYWD58Ag2UBC5nJfPfgCD3+MNLvkMjiQjaHR0cHM6Ly9idGMuY2FsZW5kYXIuY2F0YWxsYXh5LmNvbS/wCPpVdxiCMXCrCPAQNcU2Hsyka51/ZA14xoB+cgjxIOJLjb3E8a4QofkLrUcqiILYnygyf+zqM4piPLm8uYxlCPAgQRdPtnqX7gOZCRkNYBJIYB8OKjzXpN52raS8VgN6cNgI8QRqYWD58AjvSCwWy1v8tQCD3+MNLvkMji0saHR0cHM6Ly9ib2IuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZy8=",
+    "upgraded": false,
+    "resolved": {
+      "status": "PENDING"
+    },
+    "mock": false
+  },
+  "anchors": [
+    {
+      "date": "2026-07-22",
+      "root": "e276349c3a0c075bdd26961cd47bf9bc0c956e46bcecfe0d99e872e11c96a46a",
+      "prevRoot": "ea50facafedfd8a758bcf76524c3d9941ba909715d5ee072cbd8eefffe7cca1e",
+      "leafCount": 4
+    }
+  ]
+}

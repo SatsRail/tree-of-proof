@@ -62,10 +62,11 @@
         <div class="verdict" id="verdict"></div>
         <div class="reason" id="reason"></div>
         <div class="meta" id="meta"></div>
+        <div class="meta" id="chain"></div>
       </div>
 
       <p class="note" id="anchor-note"></p>
-      <p class="note">The commitment, signature, Merkle inclusion, and root signature are checked here with no referee. Confirming the root is really in a Bitcoin block is the one swappable trust assumption (a block explorer, or your own node). See <code>docs/protocol/anchoring.md</code>.</p>
+      <p class="note">The commitment, the observer's signature, the chain of link signatures back to the genesis, and every RFC 6962 consistency proof are checked here, in your browser, with no referee. Confirming the root is really in a Bitcoin block is the one swappable trust assumption (a block explorer, or your own node). See <code>docs/protocol/anchoring.md</code>.</p>
     </main>
     <script type="module" src="./src/main.ts"></script>
   </body>

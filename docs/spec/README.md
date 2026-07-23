@@ -26,13 +26,13 @@ The appendix is organized §1–§10. The implementation tracks it as:
 |---|---|---|
 | §1 | Properties the substrate must carry | (design constraint; see `anchoring.md`) |
 | §2 | The Fingerprint primitive | `core/fingerprint.ts`, `core/context.ts`, `core/hash.ts` |
-| §2a | A branch | `core/merkle.ts` (chaining: Phase 2 `core/branch.ts`) |
+| §2a | A branch (genesis, chained signed roots) | `core/branch.ts` + `core/merkle.ts` — see [ADR 0002](../adr/0002-branch-model.md) |
 | §2b | Branch metadata | Phase 3 `core/metadata.ts` |
-| §2c | Key lifecycle | Phase 2 `core/keylifecycle.ts` |
+| §2c | Key lifecycle | Phase 3 `core/keylifecycle.ts` |
 | §3 | The four forces | `core/forces.ts` |
-| §4 | Collections and the hierarchy of weight | `core/collection.ts`, `anchor-ots/` |
+| §4 | Collections and the hierarchy of weight | day segments in `core/branch.ts`, `anchor-ots/` |
 | §5 | Legible silence | Phase 3 `core/heartbeat.ts` |
-| §7 | Branches in time (consistency, summary leaf) | `core/consistency.ts` (summary: Phase 2) |
+| §7 | Branches in time (consistency, summary leaf) | `core/consistency.ts` + summary entries in `core/branch.ts` |
 | §8/§8a | Self-enforcement / threat model | `docs/protocol/threat-model.md` |
 | §9 | The eight seams | `docs/protocol/threat-model.md` |
-| §10 | What to build first | `apps/oracle/`, `apps/verifier/`, `examples/` |
+| §10 | What to build first | `apps/oracle/`, `apps/verifier/`, `examples/` (oracle-a is LIVE) |

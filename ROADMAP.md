@@ -11,33 +11,36 @@ Pure `@top/core`, no network:
 - RFC 6962 Merkle tree: root, inclusion proof, verification (`merkle.ts`)
 - RFC 6962 consistency proofs (`consistency.ts`)
 - Context + Fingerprint (BIP340 Schnorr) (`context.ts`, `fingerprint.ts`)
-- Collections: signed daily root (`collection.ts`)
 - Four forces vector (`forces.ts`)
-- End-to-end verify orchestrator (`verify.ts`)
 
 All cross-checked by tests (`npm test`).
 
-## Phase 1 — MVP slice (in progress) — appendix §10.1–3
-
-Anchor **one real Merkle root** via OpenTimestamps and verify it **in the browser**.
+## Phase 1 — MVP slice (done) — appendix §10.1–3
 
 - `@top/anchor-ots`: the anchoring port + OTS stamp/upgrade/verify + swappable
-  block-header source.
-- `apps/oracle`: CLI that observes a source (Reykjavík weather via Open-Meteo),
-  builds & signs a daily Merkle root, OTS-stamps it, writes `datum` + `.ots` + a
-  per-day index.
+  block-header source (+ a loudly-labeled mock provider for offline use).
+- `apps/oracle`: CLI observing Reykjavík weather via Open-Meteo.
 - `apps/verifier`: a static page — public key + date + observation →
   VERIFIED / REJECTED / ABSENT / PENDING. No server.
 
-Result: one oracle, one key, one category, a daily root, a refereeless verifier.
+## Phase 2 — Branch history (core done) — §2a, §7
 
-## Phase 2 — Branch history — §2a, §2c, §7
+Done (see [ADR 0002](docs/adr/0002-branch-model.md)):
 
-- `branch.ts`: genesis inscription + chained signed roots (`R_pre_n`, `sig_n`
-  rightmost, backward-chain verify).
-- `summary.ts`: the `(root, block, value_spent, leaf_count)` summary leaf, chained
-  with consistency proofs.
-- `keylifecycle.ts`: rotation / revocation / succession / multisig leaves.
+- `branch.ts`: genesis (anchored at init) + chained signed roots (`R_pre_n`,
+  `sig_n` rightmost, backward-chain verify) over ONE append-only log.
+- §7 summary leaves — `(root, block, value_spent, leaf_count)` per past anchor —
+  checked against the chain by the audit; consistency proofs between every pair
+  of consecutive anchored roots.
+- Full-chain audit in `auditBranch`, run by the CLI (`audit`), the resolver, and
+  the browser verifier on every query.
+- **`examples/oracle-a` is live**: real genesis + first chained root on the real
+  OpenTimestamps calendars (2026-07-22), real Open-Meteo readings. Run
+  `oracle upgrade` after calendar aggregation to flip PENDING → VERIFIED.
+
+Remaining in Phase 2:
+
+- `keylifecycle.ts` (§2c): rotation / revocation / succession / multisig leaves.
 - `examples/oracle-b` (§10.4) and `examples/counter-commitment` (§10.5).
 
 ## Phase 3 — Navigation & liveness — §2b, §5, §4
@@ -47,6 +50,8 @@ Result: one oracle, one key, one category, a daily root, a refereeless verifier.
 - Four-force vector surfaced in the verifier UI.
 - Nostr-shaped relay streaming of leaves with batch-anchored roots.
 - Third-party / external summaries.
+- Exportable canonical test vectors in `packages/vectors` (invariants currently
+  live in `packages/core/test/`).
 
 ## Phase 4 — Hardening — §1, §2c, §8a
 
@@ -55,3 +60,5 @@ Result: one oracle, one key, one category, a daily root, a refereeless verifier.
 - Direct self-inscription (OP_RETURN or ordinal witness) as an alternate anchoring
   adapter, so a genuine per-root **fee** exists.
 - §8a threat mitigations.
+- Per-leaf inclusion-proof spot-checking as the large-log scale path (the audit
+  currently recomputes the full chain, which is right at MVP scale).

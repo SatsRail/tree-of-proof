@@ -38,8 +38,8 @@ export const PROTOCOL_VERSION = "v1";
 export const DomainTag = {
   /** §2 atomic signed observation: commitment = H(Fingerprint, datum, contextBytes). */
   Fingerprint: "fingerprint:v1:",
-  /** §4 signed collection root (the MVP daily-root signature domain). */
-  Collection: "collection:v1:",
+  /** §2a genesis inscription: signing hash H(Genesis, payload) and id H(Genesis, payload, sig). */
+  Genesis: "genesis:v1:",
   /** §2a branch root-chain link signature: H(BranchRoot, R_pre_n, R_{n-1}, pubkey). */
   BranchRoot: "branch:v1:",
   /** §7 summary leaf. */
