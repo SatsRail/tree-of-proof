@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+*.tsbuildinfo
+
+# Oracle runtime data (real anchored proofs live in each oracle's data dir;
+# examples commit their published dataset — index.json + days/ — explicitly)
+apps/oracle/data/
+*.local
+
+# Oracle secrets and operational state — never publish the signing key.
+# The published dataset (index.json + days/) is all the verifier needs.
+**/key.json
+**/pending.json
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+
+# Logs
+*.log
+npm-debug.log*

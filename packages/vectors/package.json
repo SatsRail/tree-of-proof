@@ -1,0 +1,10 @@
+{
+  "name": "@top/vectors",
+  "version": "0.0.0",
+  "description": "Canonical test vectors for the Tree of Proof, cross-checked against RFC 6962 known-answer vectors. Shared by the core tests and the verifier.",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    "./*": "./*"
+  }
+}

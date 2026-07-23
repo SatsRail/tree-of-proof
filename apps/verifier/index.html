@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tree of Proof — Verifier</title>
+    <style>
+      :root { color-scheme: dark; --gold: #d4a017; --bg: #0a0a0a; --panel: #141414; --line: #262626; --muted: #8a8a8a; --text: #ededed; }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+      main { max-width: 760px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+      h1 { font-size: 1.5rem; margin: 0 0 .25rem; }
+      h1 .rail { color: var(--gold); }
+      .sub { color: var(--muted); margin: 0 0 2rem; font-size: .9rem; }
+      label { display: block; margin: 1rem 0 .35rem; color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; }
+      input, textarea, select, button { width: 100%; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: .6rem .7rem; font: inherit; }
+      textarea { min-height: 5rem; resize: vertical; }
+      .row { display: flex; gap: .75rem; }
+      .row > * { flex: 1; }
+      button { margin-top: 1.5rem; background: var(--gold); color: #111; border: none; font-weight: 700; cursor: pointer; letter-spacing: .02em; }
+      button:hover { filter: brightness(1.08); }
+      .prefill { margin-top: .5rem; }
+      #result { margin-top: 1.75rem; border: 1px solid var(--line); border-radius: 8px; padding: 1.1rem 1.2rem; display: none; }
+      #result.show { display: block; }
+      .verdict { font-size: 1.25rem; font-weight: 800; letter-spacing: .04em; }
+      .reason { color: var(--muted); margin-top: .35rem; }
+      .meta { margin-top: .8rem; font-size: .85rem; color: var(--muted); }
+      .v-VERIFIED { color: #46d17f; } .v-REJECTED { color: #ff6b6b; }
+      .v-ABSENT { color: #9aa0a6; } .v-PENDING { color: var(--gold); }
+      .b-VERIFIED { border-color: #46d17f55; } .b-REJECTED { border-color: #ff6b6b55; }
+      .b-ABSENT { border-color: #9aa0a655; } .b-PENDING { border-color: #d4a01755; }
+      .note { margin-top: 2rem; font-size: .8rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 1rem; }
+      code { color: var(--gold); word-break: break-all; }
+      a { color: var(--gold); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Tree of Proof <span class="rail">Verifier</span></h1>
+      <p class="sub">A public key, a date, an observation → VERIFIED / REJECTED / ABSENT / PENDING. No server. No login. The check runs entirely in your browser.</p>
+
+      <label for="pubkey">Oracle public key (x-only, hex)</label>
+      <input id="pubkey" spellcheck="false" autocomplete="off" />
+
+      <div class="row">
+        <div>
+          <label for="date">Date</label>
+          <select id="date"></select>
+        </div>
+        <div>
+          <label for="prefill">Load a committed observation</label>
+          <select id="prefill" class="prefill"><option value="">— pick one —</option></select>
+        </div>
+      </div>
+
+      <label for="observation">Observation (edit any byte to watch it fall)</label>
+      <textarea id="observation" spellcheck="false"></textarea>
+
+      <button id="verify">Verify</button>
+
+      <div id="result">
+        <div class="verdict" id="verdict"></div>
+        <div class="reason" id="reason"></div>
+        <div class="meta" id="meta"></div>
+      </div>
+
+      <p class="note" id="anchor-note"></p>
+      <p class="note">The commitment, signature, Merkle inclusion, and root signature are checked here with no referee. Confirming the root is really in a Bitcoin block is the one swappable trust assumption (a block explorer, or your own node). See <code>docs/protocol/anchoring.md</code>.</p>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

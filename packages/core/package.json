@@ -1,0 +1,14 @@
+{
+  "name": "@top/core",
+  "version": "0.0.0",
+  "description": "Pure protocol core for the Tree of Proof. No I/O, no network. The only module shared byte-for-byte by the oracle and the browser verifier.",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@noble/curves": "^2.0.0",
+    "@noble/hashes": "^2.0.0"
+  }
+}

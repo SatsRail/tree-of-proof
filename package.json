@@ -1,0 +1,25 @@
+{
+  "name": "tree-of-proof",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Reference implementation of the Tree of Proof — a Bitcoin-anchored substrate of signed, cost-priced commitments. Companion to the appendix of the book \"Was Never About Money\".",
+  "type": "module",
+  "license": "MIT",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=23.6.0"
+  },
+  "scripts": {
+    "test": "node --test \"packages/**/test/**/*.test.ts\" \"apps/**/test/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "verifier:build": "npm run build --workspace @top/verifier",
+    "verifier:dev": "npm run dev --workspace @top/verifier"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.8.0"
+  }
+}

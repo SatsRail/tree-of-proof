@@ -1,0 +1,14 @@
+{
+  "name": "@top/anchor-ots",
+  "version": "0.0.0",
+  "description": "Anchoring port + OpenTimestamps adapter for the Tree of Proof. All Bitcoin/OTS I/O is isolated here; the pure core never imports it.",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@top/core": "*",
+    "@lacrypta/typescript-opentimestamps": "^0.1.0"
+  }
+}

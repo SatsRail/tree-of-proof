@@ -1,0 +1,17 @@
+{
+  "name": "@top/oracle",
+  "version": "0.0.0",
+  "description": "The Tree of Proof oracle (appendix §10.1): observe a source, build & sign a daily Merkle root, anchor it via OpenTimestamps, publish the dataset.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "top-oracle": "./src/cli.ts"
+  },
+  "scripts": {
+    "start": "node src/cli.ts"
+  },
+  "dependencies": {
+    "@top/core": "*",
+    "@top/anchor-ots": "*"
+  }
+}

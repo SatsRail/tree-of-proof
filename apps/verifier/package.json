@@ -1,0 +1,18 @@
+{
+  "name": "@top/verifier",
+  "version": "0.0.0",
+  "description": "The Tree of Proof public verifier (appendix §10.3): a static page that takes a public key, a date, and an observation, and returns VERIFIED / REJECTED / ABSENT / PENDING. No server, no login, no admin.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@top/core": "*"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}
