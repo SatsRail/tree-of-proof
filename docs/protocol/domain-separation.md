@@ -25,8 +25,8 @@ here **first**.
 | `Summary` | `summary:v1:` | §7 summary leaf (also has entry discriminant `0x03`) | live |
 | `Heartbeat` | `heartbeat:v1:` | §5 liveness heartbeat | Phase 3 |
 | `KeyLifecycle` | `keylifecycle:v1:` | §2c rotation / revocation / succession / multisig | Phase 3 |
-| `SelfDescription` | `selfdesc:v1:` | §2b branch self-description leaf | Phase 3 |
-| `IndexLeaf` | `index:v1:` | §2b parent index leaf | Phase 3 |
+| `SelfDescription` | `selfdesc:v1:` | reserved — §2b self-description is a leaf, separated by entry discriminant `0x04` | reserved |
+| `IndexLeaf` | `index:v1:` | reserved — §2b index is a leaf, separated by entry discriminant `0x05` | reserved |
 
 Retired: `collection:v1:` (pre-release only, never inscribed). The §4 "signed
 collection" is realized as a day segment of the chained branch — see
@@ -35,8 +35,9 @@ collection" is realized as a day segment of the chained branch — see
 ## Entry-type discriminants
 
 Within the branch's Merkle log, every entry's first byte declares its kind:
-`0x01` fingerprint, `0x02` chain signature, `0x03` summary (`EntryKind` in
-`branch.ts`). Same discipline as the domain tags, applied at the leaf layer — see
+`0x01` fingerprint, `0x02` chain signature, `0x03` summary, `0x04`
+self-description, `0x05` index (`EntryKind` in `branch.ts`). Same discipline as
+the domain tags, applied at the leaf layer — see
 [serialization.md](serialization.md).
 
 ## RFC 6962 node prefixes

@@ -1,0 +1,28 @@
+{
+  "version": "v1",
+  "category": "weather",
+  "genesis": {
+    "version": "v1",
+    "category": "weather",
+    "pubkey": "a19bf0361c53fcac6f6bab1e3d4e7f15cc1e3c18d1509152446f9ae9c2f222c7",
+    "sig": "a909f101064047a3f83ccc879fc1e0aad3a460077f9f9bfdecb29d2d7ee1f1026085714d242de142c16d83a69f53d45d9987ea144e34674f663e04bd80d53b57"
+  },
+  "genesisHash": "c926c136ee9ac81fec379c9b17edb9fb5af01e07cb5d439b980089b7bcc10a64",
+  "genesisAnchor": {
+    "root": "c926c136ee9ac81fec379c9b17edb9fb5af01e07cb5d439b980089b7bcc10a64",
+    "proof": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEIySbBNu6ayB/sN5ybF+25+1rwHgfLXUObmACJt7zBCmTwEMlrdv3HykHNufD4T0H8AuEI//AIK1+h150WBrMI8SAo1vQBn0rE5joRK8ibxOLYqzHjmapf0nVxu7/7EqVeAgjwIKKopJC0m9gDAzJnjREvEmKZVXhXIPXkQ99uRYppKJmBCPAQZUPCObSPUhXXMHyU0YG1TgjxIM7d575deZbNhtYsVp5Ko3Alc0x6VzfIYrfrlG0h3RPWCPEg1pDL+ieCGpCG4zbPptknLgMR9DQ9xJjtfBOJtrkosRsI8QRqYXg58AgxBZEoKopRsACD3+MNLvkMji0saHR0cHM6Ly9ib2IuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZy//8BBiGFX+CyQIuRT3Vpr3exb0CPAgx7sbJYFp7obkoI9DJ5IMDvN9RBv83Bj/gQsILVWZo2YI8SBzyYSh8WuCanVAuyd3G3oUV9383C4CdVuc87Jlx+flGgjwILZX2rAXNMm2Y6xa1AmZJo3ZB1ozNbjMF5vE3BA1CLqlCPEEamF4OvAIIWgCvHUjJLAAg9/jDS75DI4kI2h0dHBzOi8vYnRjLmNhbGVuZGFyLmNhdGFsbGF4eS5jb20v//AQnpFZMCpJo94OdREaCPDkgwjwIEdz31VXPmzCO+N2ehmPp8k4O6PO2UVxLODfI/O/wgjLCPEgfTwX4ZPumZtmt8+crMpRPCvoSweKtAxejxy88ukJdUsI8QRqYXg68AgoTHDICsDVwwCD3+MNLvkMjiopaHR0cHM6Ly9maW5uZXkuY2FsZW5kYXIuZXRlcm5pdHl3YWxsLmNvbS/wCMv89Mw2CYIiCPEgHNMSoFg+WNCCCxHnXy1o5HfVVQWTpdJS6FLkGM0ymeYI8BAzEBMrwbBgGeAK0J+MFO7xCPEgW4hjPsmLgDMJb9tikjIYvrIXGHPXTYcuHrq1mEadee0I8SChdaCfCMpnXSkB1SbQ/0nMReHMLLE/d2iGqmudpK5HPgjwIHeCcVCjuKCYqml864NQpglq1Jc0VZRgY5Qxdg1csXOaCPEEamF4OvAIG/rjvwB1bZcAg9/jDS75DI4vLmh0dHBzOi8vYWxpY2UuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZy8=",
+    "upgraded": false,
+    "resolved": {
+      "status": "PENDING"
+    },
+    "mock": false
+  },
+  "anchors": [
+    {
+      "date": "2026-07-23",
+      "root": "8552d4aa0b14706a23157fc6e9bdd241a082e64249a581a2ddc097143b7b3233",
+      "prevRoot": "c926c136ee9ac81fec379c9b17edb9fb5af01e07cb5d439b980089b7bcc10a64",
+      "leafCount": 3
+    }
+  ]
+}

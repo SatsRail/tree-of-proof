@@ -11,7 +11,7 @@
   "genesisAnchor": {
     "root": "ea50facafedfd8a758bcf76524c3d9941ba909715d5ee072cbd8eefffe7cca1e",
     "proof": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEI6lD6yv7f2KdYvPdlJMPZlBupCXFdXuByy9ju//58yh7wEIyELuDSYkd8+4uJJo0hlWUI//AQIlAY1FCSlhNiJPaY5ZukEwjxICHCc3qEiCj6rFxumcrIjkILCYjRbLNy75ZHLNWqGkk/CPEEamFg+fAInxthAhPILLgAg9/jDS75DI4qKWh0dHBzOi8vZmlubmV5LmNhbGVuZGFyLmV0ZXJuaXR5d2FsbC5jb20v//AIKl/Wu+E2InEI8CCEovwKgIgnN2G6Pxk2EEDSBnNlN1z2k5asI17Y/1M4mAjwEI6rULh+VEwwK/Yid4tLBYgI8CADys0kVRFB70JteAN/Wfz5VVh/OH/UKI6H1FhR1zUomAjxIJzY2H83CINuGMoYIebjJE1hscJwU0LFQn4+ebYlswJOCPEEamFg+fAIonWtVtCUFHEAg9/jDS75DI4vLmh0dHBzOi8vYWxpY2UuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZy//8BAseGqWW0Zk0Pfm6UIBqbPfCPAgfdFoFzxwRt9fJQL67hdkLaysqTJO05XYzapnuyU9pxEI8QRqYWD58Ag2UBC5nJfPfgCD3+MNLvkMjiQjaHR0cHM6Ly9idGMuY2FsZW5kYXIuY2F0YWxsYXh5LmNvbS/wCPpVdxiCMXCrCPAQNcU2Hsyka51/ZA14xoB+cgjxIOJLjb3E8a4QofkLrUcqiILYnygyf+zqM4piPLm8uYxlCPAgQRdPtnqX7gOZCRkNYBJIYB8OKjzXpN52raS8VgN6cNgI8QRqYWD58AjvSCwWy1v8tQCD3+MNLvkMji0saHR0cHM6Ly9ib2IuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZy8=",
-    "upgraded": false,
+    "upgraded": true,
     "resolved": {
       "status": "PENDING"
     },
@@ -23,6 +23,12 @@
       "root": "e276349c3a0c075bdd26961cd47bf9bc0c956e46bcecfe0d99e872e11c96a46a",
       "prevRoot": "ea50facafedfd8a758bcf76524c3d9941ba909715d5ee072cbd8eefffe7cca1e",
       "leafCount": 4
+    },
+    {
+      "date": "2026-07-23",
+      "root": "fa3abbb70088eebb4a8598ae6042f89ab1ade93c0e1a6e915618465d2e0b46e6",
+      "prevRoot": "e276349c3a0c075bdd26961cd47bf9bc0c956e46bcecfe0d99e872e11c96a46a",
+      "leafCount": 10
     }
   ]
 }

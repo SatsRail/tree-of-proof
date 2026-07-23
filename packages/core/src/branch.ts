@@ -97,6 +97,8 @@ export const EntryKind = {
   Fingerprint: 0x01,
   ChainSig: 0x02,
   Summary: 0x03,
+  SelfDesc: 0x04,
+  Index: 0x05,
 } as const;
 
 export interface SummaryTuple {
@@ -110,10 +112,37 @@ export interface SummaryTuple {
   leafCount: number;
 }
 
+/** §2b self-description: "a category label declaring what the branch is of, a
+ * schema declaring the structure leaves are expected to carry, and optional
+ * cross-references to peer branches". The authority a parent's index is checked
+ * against. */
+export interface SelfDescription {
+  category: string;
+  schema: string;
+  /** Genesis hashes of peer branches the operator considers related. */
+  peers: Uint8Array[];
+}
+
+/** §2b index entry: one child in a parent's catalog. The child is referenced by
+ * its durable id (genesis hash); location (URL) is the grove's job, not the
+ * chain's. `label` is COPIED from the child's self-description — a cache the
+ * child's own signed self-description can contradict. */
+export interface IndexChild {
+  genesisHash: Uint8Array;
+  label: string;
+  latestRoot: Uint8Array;
+  anchorCount: number;
+  leafCount: number;
+  /** Bitcoin block of the child's latest confirmed anchor; 0 while pending. */
+  latestBlock: number;
+}
+
 export type BranchEntry =
   | { kind: "fingerprint"; fingerprint: Fingerprint }
   | { kind: "summary"; tuples: SummaryTuple[] }
-  | { kind: "chainsig"; sig: Uint8Array };
+  | { kind: "chainsig"; sig: Uint8Array }
+  | { kind: "selfdesc"; selfDescription: SelfDescription }
+  | { kind: "index"; children: IndexChild[] };
 
 /** Canonical bytes for a fingerprint entry as it sits in the branch log. */
 export function encodeFingerprintLeaf(fp: Fingerprint): Uint8Array {
@@ -141,6 +170,32 @@ export function encodeChainSigLeaf(sig: Uint8Array): Uint8Array {
   return new ByteWriter().byte(EntryKind.ChainSig).bytes(sig).finish();
 }
 
+/** Canonical bytes for the §2b self-description leaf. */
+export function encodeSelfDescLeaf(sd: SelfDescription): Uint8Array {
+  const w = new ByteWriter()
+    .byte(EntryKind.SelfDesc)
+    .string(PROTOCOL_VERSION)
+    .string(sd.category)
+    .string(sd.schema)
+    .uint(sd.peers.length);
+  for (const p of sd.peers) w.bytes(p);
+  return w.finish();
+}
+
+/** Canonical bytes for the §2b index leaf (a parent's catalog of its children). */
+export function encodeIndexLeaf(children: IndexChild[]): Uint8Array {
+  const w = new ByteWriter().byte(EntryKind.Index).string(PROTOCOL_VERSION).uint(children.length);
+  for (const c of children) {
+    w.bytes(c.genesisHash)
+      .string(c.label)
+      .bytes(c.latestRoot)
+      .uint(c.anchorCount)
+      .uint(c.leafCount)
+      .uint(c.latestBlock);
+  }
+  return w.finish();
+}
+
 export function encodeEntry(e: BranchEntry): Uint8Array {
   switch (e.kind) {
     case "fingerprint":
@@ -149,6 +204,10 @@ export function encodeEntry(e: BranchEntry): Uint8Array {
       return encodeSummaryLeaf(e.tuples);
     case "chainsig":
       return encodeChainSigLeaf(e.sig);
+    case "selfdesc":
+      return encodeSelfDescLeaf(e.selfDescription);
+    case "index":
+      return encodeIndexLeaf(e.children);
   }
 }
 

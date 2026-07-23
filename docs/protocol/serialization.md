@@ -65,5 +65,24 @@ OpenTimestamps, or `"mock"` for mock anchors (see
 [anchoring.md](anchoring.md)). The summary is a cache; the chain data is the
 authority, and the audit checks the cache against it.
 
+**Self-description entry** (`0x04`, §2b) — the branch's own declaration: what it
+is of, what its leaves look like, which peers it recognizes. The AUTHORITY a
+parent's index is checked against:
+```
+byte(0x04) || string(version) || string(category) || string(schema) || uint(n) || n × bytes(peerGenesisHash)
+```
+
+**Index entry** (`0x05`, §2b) — a parent's catalog of its children, refreshed at
+the parent's anchors. The CACHE. Children are referenced by genesis hash (the
+durable id); mapping ids to URLs is the grove's job, not the chain's:
+```
+byte(0x05) || string(version) || uint(n) ||
+  n × ( bytes(genesisHash) || string(label) || bytes(latestRoot) || uint(anchorCount) || uint(leafCount) || uint(latestBlock) )
+```
+`label` is copied from the child's self-description; a contradiction between the
+two is mechanically detectable and the child's signed word wins. A listed child
+counts as attested only if the child's own genesis names this parent's genesis
+hash (bilateral attestation, §2a).
+
 Because entry bytes are what the Merkle log commits to, these encodings must be
 stable forever for `v1`. A format change is a new version tag, not an edit.

@@ -21,18 +21,25 @@ import {
   hexToBytes,
   bytesToBase64,
   type PublishedFingerprint,
+  type PublishedSelfDescription,
+  type PublishedIndexChild,
   type PublishedAnchor,
   type PublishedBranch,
   type PublishedDay,
   type OracleIndex,
 } from "@top/core";
 
-export interface PendingObservation {
-  /** Base64 of the raw observation bytes (the off-chain datum). */
-  datumB64: string;
-  /** The signed fingerprint over that datum (§2 — the observer signs at observe time). */
-  fingerprint: PublishedFingerprint;
-}
+/** Everything queued for the next anchor, in queue order. */
+export type PendingEntry =
+  | {
+      type: "observation";
+      /** Base64 of the raw observation bytes (the off-chain datum). */
+      datumB64: string;
+      /** The signed fingerprint over that datum (§2 — the observer signs at observe time). */
+      fingerprint: PublishedFingerprint;
+    }
+  | { type: "selfdesc"; selfDescription: PublishedSelfDescription }
+  | { type: "index"; children: PublishedIndexChild[] };
 
 function readJson<T>(path: string): T | null {
   if (!existsSync(path)) return null;
@@ -61,18 +68,26 @@ export function saveSecretKey(dir: string, secretKey: Uint8Array): void {
 
 // ---- pending ----
 
-export function loadPending(dir: string): PendingObservation[] {
-  return readJson<PendingObservation[]>(join(dir, "pending.json")) ?? [];
+export function loadPending(dir: string): PendingEntry[] {
+  return readJson<PendingEntry[]>(join(dir, "pending.json")) ?? [];
 }
 
-export function savePending(dir: string, pending: PendingObservation[]): void {
+export function savePending(dir: string, pending: PendingEntry[]): void {
   writeJson(join(dir, "pending.json"), pending);
 }
 
-export function appendPending(dir: string, datum: Uint8Array, fingerprint: PublishedFingerprint): void {
+export function appendPending(dir: string, entry: PendingEntry): void {
   const pending = loadPending(dir);
-  pending.push({ datumB64: bytesToBase64(datum), fingerprint });
+  pending.push(entry);
   savePending(dir, pending);
+}
+
+export function queueObservation(
+  dir: string,
+  datum: Uint8Array,
+  fingerprint: PublishedFingerprint,
+): void {
+  appendPending(dir, { type: "observation", datumB64: bytesToBase64(datum), fingerprint });
 }
 
 export function clearPending(dir: string): void {

@@ -3,9 +3,18 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { utf8ToBytes, resolveBranchQuery } from "@top/core";
+import {
+  utf8ToBytes,
+  hexToBytes,
+  resolveBranchQuery,
+  hydrateGenesis,
+  hydrateDay,
+  latestSelfDescription,
+  latestIndex,
+  checkAttestation,
+} from "@top/core";
 import { MockAnchor } from "@top/anchor-ots";
-import { initOracle, observe, anchorDay, auditLocal } from "../src/oracle.ts";
+import { initOracle, observe, anchorDay, auditLocal, describe, indexChildren } from "../src/oracle.ts";
 import * as store from "../src/store.ts";
 
 function tmp(): string {
@@ -73,6 +82,75 @@ test("two-day chained oracle: audit + VERIFIED / REJECTED / ABSENT / PENDING", a
     assert.equal(query(dir, index.pubkey, "2026-07-22", utf8ToBytes("third day")).status, "PENDING");
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("parent/child mapping: describe + index + bilateral attestation (§2b)", async () => {
+  const parentDir = tmp();
+  const childDir = tmp();
+  const orphanDir = tmp();
+  try {
+    const confirmed = new MockAnchor({ confirmed: true, blockHeight: 905_300, blockTime: 1_784_760_000 });
+
+    // Parent category branch.
+    const parent = await initOracle(parentDir, new Uint8Array(32).fill(31), "weather", confirmed);
+
+    // A child created WITH the parent pointer (bilateral half 1)…
+    await initOracle(
+      childDir,
+      new Uint8Array(32).fill(32),
+      "weather/reykjavik",
+      confirmed,
+      hexToBytes(parent.branch.genesisHash),
+    );
+    describe(childDir, "json{source,station,at,tempC,windMs,hPa}");
+    observe(childDir, utf8ToBytes("child reading"), 1_784_728_800);
+    await anchorDay(childDir, "2026-07-20", confirmed);
+
+    // …and an orphan created WITHOUT one (like the real oracle-a).
+    await initOracle(orphanDir, new Uint8Array(32).fill(33), "weather/reykjavik", confirmed);
+    observe(orphanDir, utf8ToBytes("orphan reading"), 1_784_728_900);
+    await anchorDay(orphanDir, "2026-07-20", confirmed);
+
+    // The parent describes itself and catalogs BOTH (bilateral half 2 for the child).
+    describe(parentDir, "index of weather oracles");
+    indexChildren(parentDir, [childDir, orphanDir]);
+    await anchorDay(parentDir, "2026-07-21", confirmed);
+
+    const parentAudit = auditLocal(parentDir);
+    assert.ok(parentAudit.ok, parentAudit.failures.join("; "));
+
+    // Read the map back the way a verifier would.
+    const parentDays = store.loadAllDays(parentDir).map(hydrateDay);
+    const parentGenesis = hydrateGenesis(store.loadBranch(parentDir)!.genesis);
+    const idx = latestIndex(parentDays);
+    assert.equal(idx?.length, 2, "parent catalogs two children");
+    assert.equal(latestSelfDescription(parentDays)?.schema, "index of weather oracles");
+
+    // Child: label copied from its self-description; attestation is bilateral.
+    const childDays = store.loadAllDays(childDir).map(hydrateDay);
+    const childCheck = checkAttestation(
+      parentGenesis,
+      idx,
+      hydrateGenesis(store.loadBranch(childDir)!.genesis),
+      latestSelfDescription(childDays),
+    );
+    assert.ok(childCheck.childDeclaresParent && childCheck.parentListsChild && childCheck.bilateral);
+    assert.equal(childCheck.labelContradiction, null);
+
+    // Orphan: listed by the parent, but its genesis does not point back —
+    // "a text reference, not an attested child".
+    const orphanCheck = checkAttestation(
+      parentGenesis,
+      idx,
+      hydrateGenesis(store.loadBranch(orphanDir)!.genesis),
+      null,
+    );
+    assert.equal(orphanCheck.parentListsChild, true);
+    assert.equal(orphanCheck.childDeclaresParent, false);
+    assert.equal(orphanCheck.bilateral, false);
+  } finally {
+    for (const d of [parentDir, childDir, orphanDir]) rmSync(d, { recursive: true, force: true });
   }
 });
 

@@ -41,11 +41,28 @@ Done (see [ADR 0002](docs/adr/0002-branch-model.md)):
 Remaining in Phase 2:
 
 - `keylifecycle.ts` (§2c): rotation / revocation / succession / multisig leaves.
-- `examples/oracle-b` (§10.4) and `examples/counter-commitment` (§10.5).
+- `examples/counter-commitment` (§10.5).
 
-## Phase 3 — Navigation & liveness — §2b, §5, §4
+## Phase 2b — The map (done) — §2b, §10.4
 
-- `metadata.ts`: self-description + parent index leaves.
+Done (see [ADR 0003](docs/adr/0003-grove.md)):
+
+- `metadata.ts` + entry kinds `0x04`/`0x05`: self-description leaves (the
+  authority) and parent index leaves (the cache), with `checkAttestation`
+  enforcing bilateral parent/child attestation and detecting label
+  contradictions (the child's signed word wins).
+- The grove: an authority-free registry mapping genesis hashes to URLs, because
+  OpenTimestamps is discovery-blind. The chain holds identity and relationships;
+  the grove holds only location.
+- **Live**: `examples/weather` (category branch indexing its children) and
+  `examples/oracle-b` (§10.4 — MET Norway feed, bilateral attestation to the
+  parent) on the real calendars; `oracle-a` remains one-sided by construction
+  (its genesis predates the parent — immutably).
+- The verifier navigates the grove, shows attestation status, and recomputes
+  every relationship from chain data in the browser.
+
+## Phase 3 — Liveness & streaming — §5, §4
+
 - `heartbeat.ts`: SIGNED / ACTIVE_NO_COMMITMENT / ABSENT trichotomy.
 - Four-force vector surfaced in the verifier UI.
 - Nostr-shaped relay streaming of leaves with batch-anchored roots.

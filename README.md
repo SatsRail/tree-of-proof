@@ -58,6 +58,7 @@ examples/       oracle-a (a LIVE branch with real OTS proofs); oracle-b and
 |---|---|
 | §2 Fingerprint, domain separation, versioning | `core/fingerprint.ts`, `core/context.ts`, `core/hash.ts`, `core/anchor.ts` |
 | §2a Branch: genesis + chained signed Merkle roots | `core/branch.ts` (genesis, `sig_n`-rightmost links, full audit) |
+| §2b Branch metadata: self-description + index + bilateral attestation | `core/metadata.ts`, entry kinds in `core/branch.ts`; grove = ADR 0003 |
 | §3 Four forces | `core/forces.ts` |
 | §4 Collections + OTS batching | day segments in `core/branch.ts`, `packages/anchor-ots/` |
 | §7 Consistency proofs + summary leaf | `core/consistency.ts`, summary entries in `core/branch.ts` |
@@ -77,12 +78,15 @@ npm run typecheck
 
 ## Status
 
-Phase 1 (the §10 MVP) and the Phase 2 core (§2a chained branch with genesis, §7
-summary leaves + consistency audit) are done; `examples/oracle-a` is live on the
-real OpenTimestamps calendars. Dropping, reordering, or rewriting an anchored day
-now breaks every later link signature and the consistency chain — mechanically
-detectable by any reader. See [ROADMAP.md](ROADMAP.md) for what remains
-(key lifecycle, second oracle, counter-commitment, heartbeats) and
+Phase 1 (the §10 MVP), the Phase 2 core (§2a chained branch with genesis, §7
+summary leaves + consistency audit), and the §2b map (self-description + index
+leaves, bilateral attestation, the grove) are done. `examples/` is a **live
+grove**: a category branch and two independent Reykjavík oracles (Open-Meteo and
+MET Norway — §10.4) on the real OpenTimestamps calendars. Dropping, reordering,
+or rewriting an anchored day breaks every later link signature and the
+consistency chain — mechanically detectable by any reader. See
+[ROADMAP.md](ROADMAP.md) for what remains
+(key lifecycle, counter-commitment, heartbeats) and
 [docs/protocol/](docs/protocol/) for the normative byte-level choices. The eight
 seams (appendix §9) are documented, not solved — a builder is expected to meet
 all eight.

@@ -1,0 +1,9 @@
+{
+  "version": "v1",
+  "category": "weather/reykjavik",
+  "pubkey": "14115ace2479637f28d3f11e370b4a5b58e8cd8b602e6bebc435a8424eeb212b",
+  "genesisHash": "bfcb1e9a309e0cf451722f61ffeb5ab61f90c18c3d54cdc65b27812032b04381",
+  "days": [
+    "2026-07-23"
+  ]
+}

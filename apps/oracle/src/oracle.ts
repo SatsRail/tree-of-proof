@@ -19,6 +19,7 @@ import {
   genesisHash,
   extendBranch,
   auditBranch,
+  latestSelfDescription,
   hydrateGenesis,
   hydrateEntry,
   hydrateDay,
@@ -75,8 +76,12 @@ export async function initOracle(
   secretKey: Uint8Array,
   category: string,
   provider: AnchorProvider,
+  parentGenesisHash?: Uint8Array,
 ): Promise<{ index: OracleIndex; branch: PublishedBranch }> {
-  const genesis = createGenesis(category, secretKey);
+  // §2a: where the branch is a child, its genesis names the parent's genesis
+  // hash, signed under the child's own key — the child's half of the bilateral
+  // attestation. The parent's half is its index leaf (see indexChildren).
+  const genesis = createGenesis(category, secretKey, parentGenesisHash);
   const gHash = genesisHash(genesis);
 
   // "The chain begins with a genesis inscription" — anchor the genesis hash itself.
@@ -112,7 +117,7 @@ export function observe(dir: string, datum: Uint8Array, timestamp: number): Fing
   if (!sk) throw new Error("oracle key missing");
   const ctx = makeContext(index.category, timestamp);
   const fp = createFingerprint(datum, ctx, sk);
-  store.appendPending(dir, datum, {
+  store.queueObservation(dir, datum, {
     version: fp.version,
     commitment: bytesToHex(fp.commitment),
     pubkey: bytesToHex(fp.pubkey),
@@ -120,6 +125,50 @@ export function observe(dir: string, datum: Uint8Array, timestamp: number): Fing
     context: fp.context,
   });
   return fp;
+}
+
+/** Queue a §2b self-description leaf for the next anchor (category comes from the branch). */
+export function describe(dir: string, schema: string, peerGenesisHashes: string[] = []): void {
+  const index = store.loadIndex(dir);
+  if (!index) throw new Error("oracle not initialized");
+  store.appendPending(dir, {
+    type: "selfdesc",
+    selfDescription: { category: index.category, schema, peers: peerGenesisHashes },
+  });
+}
+
+/**
+ * Queue a §2b index leaf cataloging child branches, read from their local data
+ * dirs. The label is COPIED from each child's latest self-description (falling
+ * back to its genesis category) — the cache the child's own signed
+ * self-description can contradict. Listing a child here is the parent's half of
+ * the bilateral attestation; it counts only if the child's genesis points back.
+ */
+export function indexChildren(dir: string, childDirs: string[]): void {
+  const index = store.loadIndex(dir);
+  if (!index) throw new Error("oracle not initialized");
+
+  const children = childDirs.map((childDir) => {
+    const childBranch = store.loadBranch(childDir);
+    const childIndex = store.loadIndex(childDir);
+    if (!childBranch || !childIndex) throw new Error(`${childDir}: not an initialized oracle dir`);
+
+    const childDays = store.loadAllDays(childDir).map(hydrateDay);
+    const sd = latestSelfDescription(childDays);
+    const lastAnchor = childBranch.anchors[childBranch.anchors.length - 1];
+    const lastDayAnchor = lastAnchor ? store.loadAnchor(childDir, lastAnchor.date) : null;
+
+    return {
+      genesisHash: childBranch.genesisHash,
+      label: sd?.category ?? childBranch.genesis.category,
+      latestRoot: lastAnchor?.root ?? childBranch.genesisHash,
+      anchorCount: childBranch.anchors.length,
+      leafCount: lastAnchor?.leafCount ?? 0,
+      latestBlock: lastDayAnchor?.resolved?.blockHeight ?? 0,
+    };
+  });
+
+  store.appendPending(dir, { type: "index", children });
 }
 
 export interface AnchorDayResult {
@@ -145,18 +194,22 @@ export async function anchorDay(
   }
 
   const pending = store.loadPending(dir);
-  if (pending.length === 0) throw new Error("no pending observations to anchor");
+  if (pending.length === 0) throw new Error("nothing pending to anchor");
 
   // Reconstruct the full log from the published days (the chain is the authority).
   const publishedDays = store.loadAllDays(dir);
   const log: BranchEntry[] = publishedDays.flatMap((d) => d.entries.map(hydrateEntry));
   const prevRootHex = branch.anchors[branch.anchors.length - 1]?.root ?? branch.genesisHash;
 
-  // The day's segment: the signed observations, then a §7 summary of every past anchor.
-  const newEntries: BranchEntry[] = pending.map((p) => ({
-    kind: "fingerprint",
-    fingerprint: hydrateFingerprint(p.fingerprint),
-  }));
+  // The day's segment: queued entries (observations, self-descriptions, index
+  // leaves), then a §7 summary of every past anchor.
+  const newEntries: BranchEntry[] = pending.map((p) =>
+    p.type === "observation"
+      ? { kind: "fingerprint", fingerprint: hydrateFingerprint(p.fingerprint) }
+      : p.type === "selfdesc"
+        ? hydrateEntry({ kind: "selfdesc", selfDescription: p.selfDescription })
+        : hydrateEntry({ kind: "index", children: p.children }),
+  );
   if (branch.anchors.length > 0) {
     const tuples: SummaryTuple[] = branch.anchors.map((a) => {
       const dayAnchor = store.loadAnchor(dir, a.date);
@@ -183,7 +236,13 @@ export async function anchorDay(
     entries: ext.entries.slice(log.length).map(publishEntry),
   };
 
-  store.writeDay(dir, date, day, anchor, pending.map((p) => ({ datumB64: p.datumB64 })));
+  store.writeDay(
+    dir,
+    date,
+    day,
+    anchor,
+    pending.flatMap((p) => (p.type === "observation" ? [{ datumB64: p.datumB64 }] : [])),
+  );
   branch.anchors.push({
     date,
     root: day.root,

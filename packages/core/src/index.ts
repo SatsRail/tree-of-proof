@@ -76,6 +76,8 @@ export {
   encodeFingerprintLeaf,
   encodeSummaryLeaf,
   encodeChainSigLeaf,
+  encodeSelfDescLeaf,
+  encodeIndexLeaf,
   chainLinkSigningHash,
   extendBranch,
   verifyChainLink,
@@ -83,11 +85,21 @@ export {
   type Genesis,
   type BranchEntry,
   type SummaryTuple,
+  type SelfDescription,
+  type IndexChild,
   type ChainExtension,
   type ChainLinkCheck,
   type BranchDay,
   type BranchAudit,
 } from "./branch.ts";
+
+// Branch metadata, read side + bilateral attestation (§2b)
+export {
+  latestSelfDescription,
+  latestIndex,
+  checkAttestation,
+  type AttestationCheck,
+} from "./metadata.ts";
 
 // Four forces (§3)
 export { computeForces, type FourForces, type ForcesInput, type Fee } from "./forces.ts";
@@ -112,10 +124,13 @@ export {
   type PublishedFingerprint,
   type PublishedEntry,
   type PublishedSummaryTuple,
+  type PublishedSelfDescription,
+  type PublishedIndexChild,
   type PublishedGenesis,
   type PublishedBranch,
   type PublishedAnchor,
   type PublishedAnchorRef,
   type PublishedDay,
   type OracleIndex,
+  type PublishedGrove,
 } from "./dataset.ts";

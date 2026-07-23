@@ -1,0 +1,21 @@
+{
+  "version": "v1",
+  "name": "tree-of-proof demo grove — a map, not the territory (see docs/adr/0003-grove.md)",
+  "branches": [
+    {
+      "genesisHash": "c926c136ee9ac81fec379c9b17edb9fb5af01e07cb5d439b980089b7bcc10a64",
+      "url": "branches/weather/",
+      "label": "weather"
+    },
+    {
+      "genesisHash": "ea50facafedfd8a758bcf76524c3d9941ba909715d5ee072cbd8eefffe7cca1e",
+      "url": "branches/oracle-a/",
+      "label": "weather/reykjavik (open-meteo)"
+    },
+    {
+      "genesisHash": "bfcb1e9a309e0cf451722f61ffeb5ab61f90c18c3d54cdc65b27812032b04381",
+      "url": "branches/oracle-b/",
+      "label": "weather/reykjavik (met.no)"
+    }
+  ]
+}

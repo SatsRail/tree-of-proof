@@ -1,0 +1,43 @@
+{
+  "version": "v1",
+  "category": "weather",
+  "date": "2026-07-23",
+  "pubkey": "a19bf0361c53fcac6f6bab1e3d4e7f15cc1e3c18d1509152446f9ae9c2f222c7",
+  "prevRoot": "c926c136ee9ac81fec379c9b17edb9fb5af01e07cb5d439b980089b7bcc10a64",
+  "root": "8552d4aa0b14706a23157fc6e9bdd241a082e64249a581a2ddc097143b7b3233",
+  "entries": [
+    {
+      "kind": "selfdesc",
+      "selfDescription": {
+        "category": "weather",
+        "schema": "category branch: index of weather oracles; leaves are selfdesc + index entries",
+        "peers": []
+      }
+    },
+    {
+      "kind": "index",
+      "children": [
+        {
+          "genesisHash": "ea50facafedfd8a758bcf76524c3d9941ba909715d5ee072cbd8eefffe7cca1e",
+          "label": "weather/reykjavik",
+          "latestRoot": "fa3abbb70088eebb4a8598ae6042f89ab1ade93c0e1a6e915618465d2e0b46e6",
+          "anchorCount": 2,
+          "leafCount": 10,
+          "latestBlock": 0
+        },
+        {
+          "genesisHash": "bfcb1e9a309e0cf451722f61ffeb5ab61f90c18c3d54cdc65b27812032b04381",
+          "label": "weather/reykjavik",
+          "latestRoot": "1de9a75dc77469462ec89d28f8529010e8e0d601d11b525b0df93e4c007e3b1a",
+          "anchorCount": 1,
+          "leafCount": 5,
+          "latestBlock": 0
+        }
+      ]
+    },
+    {
+      "kind": "chainsig",
+      "sig": "38f4e7f8980536bb2137ca2e710bec004038c598ca7e24d8d44a2c1588ebf9fca8a399da508ba3c784916d75793d5f9cdb94f06f691344bfb96771c8b8d66d59"
+    }
+  ]
+}

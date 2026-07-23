@@ -1,0 +1,29 @@
+{
+  "version": "v1",
+  "category": "weather/reykjavik",
+  "genesis": {
+    "version": "v1",
+    "category": "weather/reykjavik",
+    "pubkey": "14115ace2479637f28d3f11e370b4a5b58e8cd8b602e6bebc435a8424eeb212b",
+    "parentGenesisHash": "c926c136ee9ac81fec379c9b17edb9fb5af01e07cb5d439b980089b7bcc10a64",
+    "sig": "f6233428ffa8aea09c9cd575b1fcb9e6457bbc8ec85b6a5dabfdb725d32e2c2f5510d90fa653dad28723e2ac28398605dd1bf57cf67cc08014d0b6cdee44ccf2"
+  },
+  "genesisHash": "bfcb1e9a309e0cf451722f61ffeb5ab61f90c18c3d54cdc65b27812032b04381",
+  "genesisAnchor": {
+    "root": "bfcb1e9a309e0cf451722f61ffeb5ab61f90c18c3d54cdc65b27812032b04381",
+    "proof": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEIv8semjCeDPRRci9h/+tath+QwYw9VM3GWyeBIDKwQ4HwEDw5gtM2ca8NGEtmcgTOyaII//AQbN4ZpS13Pmj1HtFJRcuYJAjxBGpheEXwCNkaVDKVWLndAIPf4w0u+QyOJCNodHRwczovL2J0Yy5jYWxlbmRhci5jYXRhbGxheHkuY29tL//wCIK/IyWSA8dMCPAQBU58c4f4WCbZWVh9UxaIYgjxBGpheEXwCMOvV9inDBZ9AIPf4w0u+QyOLSxodHRwczovL2JvYi5idGMuY2FsZW5kYXIub3BlbnRpbWVzdGFtcHMub3JnL//wCJdsIc2xo1veCPAQQNqT83Futi8JDFI1uJG+aAjwIDslLoZvz+0pAYzKlx77Ze3nTgQf7TBH3E++JjN2BqQwCPEEamF4RvAInp+8s504m8QAg9/jDS75DI4vLmh0dHBzOi8vYWxpY2UuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZy/wEOqCIMClo8w2wbGs3QXA1EEI8SCmUqh2jJnVhKFTJG8pUwZekiT76rePabN1Ql66oKOtkAjxBGpheEXwCAY+idpIjGdaAIPf4w0u+QyOKilodHRwczovL2Zpbm5leS5jYWxlbmRhci5ldGVybml0eXdhbGwuY29tLw==",
+    "upgraded": false,
+    "resolved": {
+      "status": "PENDING"
+    },
+    "mock": false
+  },
+  "anchors": [
+    {
+      "date": "2026-07-23",
+      "root": "1de9a75dc77469462ec89d28f8529010e8e0d601d11b525b0df93e4c007e3b1a",
+      "prevRoot": "bfcb1e9a309e0cf451722f61ffeb5ab61f90c18c3d54cdc65b27812032b04381",
+      "leafCount": 5
+    }
+  ]
+}

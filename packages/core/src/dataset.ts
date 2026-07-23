@@ -57,10 +57,28 @@ export interface PublishedSummaryTuple {
   leafCount: number;
 }
 
+export interface PublishedSelfDescription {
+  category: string;
+  schema: string;
+  /** hex genesis hashes of peer branches. */
+  peers: string[];
+}
+
+export interface PublishedIndexChild {
+  genesisHash: string;
+  label: string;
+  latestRoot: string;
+  anchorCount: number;
+  leafCount: number;
+  latestBlock: number;
+}
+
 export type PublishedEntry =
   | { kind: "fingerprint"; fingerprint: PublishedFingerprint }
   | { kind: "summary"; tuples: PublishedSummaryTuple[] }
-  | { kind: "chainsig"; sig: string };
+  | { kind: "chainsig"; sig: string }
+  | { kind: "selfdesc"; selfDescription: PublishedSelfDescription }
+  | { kind: "index"; children: PublishedIndexChild[] };
 
 export interface PublishedGenesis {
   version: string;
@@ -121,6 +139,28 @@ export interface OracleIndex {
   days: string[];
 }
 
+/**
+ * The grove: a REGISTRY of branches — genesis hash (durable id) → URL (location)
+ * — so readers can find branches at all under a discovery-blind anchoring
+ * substrate like OpenTimestamps (see ADR 0003). It is a map, not the territory:
+ * anyone can publish one, every entry is checkable (fetch the branch, recompute
+ * its genesis hash, audit its chain), and nothing in the protocol trusts it.
+ * "Maps still get made. There are always cartographers. But no cartographer
+ * redraws the streets."
+ */
+export interface PublishedGrove {
+  version: string;
+  name: string;
+  branches: {
+    /** hex genesis hash — the branch's durable identifier. */
+    genesisHash: string;
+    /** Where the branch's dataset is served (absolute, or relative to the grove). */
+    url: string;
+    /** Convenience label; the branch's own signed self-description is the authority. */
+    label: string;
+  }[];
+}
+
 // ---- Hydration (JSON -> canonical types) -----------------------------------------
 
 export function hydrateFingerprint(pf: PublishedFingerprint): Fingerprint {
@@ -151,6 +191,27 @@ export function hydrateEntry(e: PublishedEntry): BranchEntry {
       };
     case "chainsig":
       return { kind: "chainsig", sig: hexToBytes(e.sig) };
+    case "selfdesc":
+      return {
+        kind: "selfdesc",
+        selfDescription: {
+          category: e.selfDescription.category,
+          schema: e.selfDescription.schema,
+          peers: e.selfDescription.peers.map(hexToBytes),
+        },
+      };
+    case "index":
+      return {
+        kind: "index",
+        children: e.children.map((c) => ({
+          genesisHash: hexToBytes(c.genesisHash),
+          label: c.label,
+          latestRoot: hexToBytes(c.latestRoot),
+          anchorCount: c.anchorCount,
+          leafCount: c.leafCount,
+          latestBlock: c.latestBlock,
+        })),
+      };
   }
 }
 
@@ -196,6 +257,27 @@ export function publishEntry(e: BranchEntry): PublishedEntry {
       };
     case "chainsig":
       return { kind: "chainsig", sig: bytesToHex(e.sig) };
+    case "selfdesc":
+      return {
+        kind: "selfdesc",
+        selfDescription: {
+          category: e.selfDescription.category,
+          schema: e.selfDescription.schema,
+          peers: e.selfDescription.peers.map(bytesToHex),
+        },
+      };
+    case "index":
+      return {
+        kind: "index",
+        children: e.children.map((c) => ({
+          genesisHash: bytesToHex(c.genesisHash),
+          label: c.label,
+          latestRoot: bytesToHex(c.latestRoot),
+          anchorCount: c.anchorCount,
+          leafCount: c.leafCount,
+          latestBlock: c.latestBlock,
+        })),
+      };
   }
 }
 

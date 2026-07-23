@@ -1,75 +1,73 @@
-# Examples
+# Examples — a real, live grove
 
-## oracle-a — a REAL branch (appendix §10.1–2)
-
-This is not a fixture. `oracle-a` is a live branch whose genesis and first chained
-root were submitted to the **real OpenTimestamps calendars** on 2026-07-22, with
-three real Reykjavík readings fetched from Open-Meteo at observation time.
-
-- **Category:** `weather/reykjavik`
-- **Public key:** `cc862c52f034e21b4123c96635d85b81e41a9c518714afbcc696e2e33035954a`
-- **Genesis hash:** `ea50facafedfd8a758bcf76524c3d9941ba909715d5ee072cbd8eefffe7cca1e`
-- **First anchored root (2026-07-22):** `e276349c3a0c075bdd26961cd47bf9bc0c956e46bcecfe0d99e872e11c96a46a`
-- **Anchors:** real `.ots` proofs (committed in `days/*/anchor.json` and
-  `branch.json`), **PENDING** until the calendar's aggregation transaction
-  confirms on Bitcoin.
-
-Because this branch is a historical record, it is **not regenerable** — that is
-the point. The signing key lives in `key.json`, which is **gitignored**: back it
-up privately. Without it the branch can never be extended (key rotation is a
+Everything here is real: three branches whose geneses and roots were submitted to
+the **actual OpenTimestamps calendars** (2026-07-22/23), observing real weather
+feeds. None of it is a regenerable fixture — these are historical records. Each
+branch's signing key lives in its `key.json`, which is **gitignored: back them up
+privately**. Without a key its branch can never be extended (rotation is a
 Phase 3 mechanic).
 
-### Upgrade the proofs once Bitcoin has them
+[`grove.json`](grove.json) is the map: genesis hash → URL. It carries zero
+authority — every entry is checkable by fetching the branch, recomputing its
+genesis hash, and auditing its chain (see `docs/adr/0003-grove.md`).
 
-A fresh OTS proof carries a calendar attestation only; the Bitcoin attestation
-lands when the calendar anchors (typically a few hours). Then:
+## The three branches
+
+| dir | category | role | genesis hash |
+|---|---|---|---|
+| `weather/` | `weather` | parent / category branch: self-description + index of children | `c926c136…bcc10a64` |
+| `oracle-a/` | `weather/reykjavik` | Open-Meteo feed; days 2026-07-22 and -23 | `ea50faca…fe7cca1e` |
+| `oracle-b/` | `weather/reykjavik` | MET Norway feed (§10.4: same category, different source, different key) | `bfcb1e9a…32b04381` |
+
+**The attestation asymmetry is intentional.** `oracle-b`'s genesis names the
+parent (bilateral ✓). `oracle-a`'s genesis was inscribed BEFORE the parent
+existed and geneses are immutable — so the parent's index lists it, but it reads
+forever as "a text reference, not an attested child." That is §2a's pricing
+working, preserved rather than hidden. (`oracle-a` day 1 also committed an
+Open-Meteo wind value in km/h under a `windMs` field; day 2's self-description
+discloses it. The chain keeps your mistakes — that is the point.)
+
+## Upgrade the proofs once Bitcoin has them
+
+Fresh OTS proofs carry only calendar attestations for the first few hours. Then:
 
 ```bash
-node apps/oracle/src/cli.ts upgrade --dir examples/oracle-a
+for d in examples/weather examples/oracle-a examples/oracle-b; do
+  node apps/oracle/src/cli.ts upgrade --dir "$d"
+done
 ```
 
-When every line reports `CONFIRMED`, re-copy the dataset into the verifier and
-rebuild (see below) — the same observations then verify as VERIFIED with a block
-height instead of PENDING.
+When everything reports `CONFIRMED`, refresh the verifier bundle (below) — the
+same observations flip from PENDING to VERIFIED with real block heights.
 
-### Verify from the CLI
-
-```bash
-PK=cc862c52f034e21b4123c96635d85b81e41a9c518714afbcc696e2e33035954a
-node apps/oracle/src/cli.ts verify --dir examples/oracle-a --pubkey $PK --date 2026-07-22 \
-  --observation "$(node -e 'const o=require("./examples/oracle-a/days/2026-07-22/observations.json");process.stdout.write(Buffer.from(o[0].datumB64,"base64").toString())')"
-```
-
-### Audit the chain the way a stranger would
-
-```bash
-node apps/oracle/src/cli.ts audit --dir examples/oracle-a
-```
-
-### Extend the branch (a new day)
+## Daily operation (any or all branches)
 
 ```bash
 node apps/oracle/src/cli.ts observe --dir examples/oracle-a --weather
+node apps/oracle/src/cli.ts observe --dir examples/oracle-b --weather --source met-no
 node apps/oracle/src/cli.ts anchor  --dir examples/oracle-a --ots
+node apps/oracle/src/cli.ts anchor  --dir examples/oracle-b --ots
+node apps/oracle/src/cli.ts index   --dir examples/weather --children examples/oracle-a,examples/oracle-b
+node apps/oracle/src/cli.ts anchor  --dir examples/weather --ots
 ```
 
-The new segment will carry a §7 summary leaf indexing every prior anchor, and its
-chain signature binds it to the previous root — an editor cannot drop or rewrite a
-day without breaking every later link.
+Audit any branch the way a stranger would: `cli.ts audit --dir <dir>`.
 
-### Refresh the verifier's bundled copy
+## Refresh the verifier's bundled copy
 
 ```bash
-cp examples/oracle-a/index.json examples/oracle-a/branch.json apps/verifier/public/data/
-cp -R examples/oracle-a/days apps/verifier/public/data/
+for b in weather oracle-a oracle-b; do
+  mkdir -p "apps/verifier/public/data/branches/$b"
+  cp "examples/$b/index.json" "examples/$b/branch.json" "apps/verifier/public/data/branches/$b/"
+  cp -R "examples/$b/days" "apps/verifier/public/data/branches/$b/"
+done
+sed 's|"url": "|"url": "branches/|' examples/grove.json > apps/verifier/public/data/grove.json
 npm run verifier:build
 ```
 
 (`key.json` and `pending.json` are private and never copied or committed.)
 
-## Coming next (appendix §10.4–5)
+## Still to come (appendix §10.5)
 
-- `oracle-b` — a second, unrelated oracle on the same schedule, so convergence and
-  divergence become locatable.
-- `counter-commitment` — a third party committing a disagreement in the same shape
-  as agreement.
+- `counter-commitment` — a third party committing a disagreement in the same
+  shape as agreement, findable through the same grove.

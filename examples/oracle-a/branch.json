@@ -23,6 +23,12 @@
       "root": "e276349c3a0c075bdd26961cd47bf9bc0c956e46bcecfe0d99e872e11c96a46a",
       "prevRoot": "ea50facafedfd8a758bcf76524c3d9941ba909715d5ee072cbd8eefffe7cca1e",
       "leafCount": 4
+    },
+    {
+      "date": "2026-07-23",
+      "root": "fa3abbb70088eebb4a8598ae6042f89ab1ade93c0e1a6e915618465d2e0b46e6",
+      "prevRoot": "e276349c3a0c075bdd26961cd47bf9bc0c956e46bcecfe0d99e872e11c96a46a",
+      "leafCount": 10
     }
   ]
 }

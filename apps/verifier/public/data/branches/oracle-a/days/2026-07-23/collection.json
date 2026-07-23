@@ -1,0 +1,75 @@
+{
+  "version": "v1",
+  "category": "weather/reykjavik",
+  "date": "2026-07-23",
+  "pubkey": "cc862c52f034e21b4123c96635d85b81e41a9c518714afbcc696e2e33035954a",
+  "prevRoot": "e276349c3a0c075bdd26961cd47bf9bc0c956e46bcecfe0d99e872e11c96a46a",
+  "root": "fa3abbb70088eebb4a8598ae6042f89ab1ade93c0e1a6e915618465d2e0b46e6",
+  "entries": [
+    {
+      "kind": "selfdesc",
+      "selfDescription": {
+        "category": "weather/reykjavik",
+        "schema": "json{source,station,at,tempC,windMs,hPa} — windMs in m/s from day 2 (day 1 committed km/h under this name; immutable)",
+        "peers": []
+      }
+    },
+    {
+      "kind": "fingerprint",
+      "fingerprint": {
+        "version": "v1",
+        "commitment": "361426c9048199d43cd3c547f4287e865d665c5261c5ce29b0bc5770ef216feb",
+        "pubkey": "cc862c52f034e21b4123c96635d85b81e41a9c518714afbcc696e2e33035954a",
+        "sig": "66941556107cc1997199d540f73b8bdf77ddab48c4c634506d162a2fdcb9ec7ae33bff38de9b3ff55de8662394b9ab2a1759c634c33d87e55242a45d771410fe",
+        "context": {
+          "version": "v1",
+          "category": "weather/reykjavik",
+          "timestamp": 1784772642
+        }
+      }
+    },
+    {
+      "kind": "fingerprint",
+      "fingerprint": {
+        "version": "v1",
+        "commitment": "33615b07b6e894b1c928b612fd6e085656878e53a2903012c64ef18b42698fc8",
+        "pubkey": "cc862c52f034e21b4123c96635d85b81e41a9c518714afbcc696e2e33035954a",
+        "sig": "0b858d06d0d42e1072b8fcf378f0b74e7a0148d35f1d14ad0a52ac080a8573744b3e2fb83e174c7090e01c20ccc9fd8decf7037b076a251e975f8fcbf97df9f2",
+        "context": {
+          "version": "v1",
+          "category": "weather/reykjavik",
+          "timestamp": 1784772646
+        }
+      }
+    },
+    {
+      "kind": "fingerprint",
+      "fingerprint": {
+        "version": "v1",
+        "commitment": "be48fa5a86ec0ae1e208d4c4275b7dc2d22a9df789308d805bf85bf6cea7c259",
+        "pubkey": "cc862c52f034e21b4123c96635d85b81e41a9c518714afbcc696e2e33035954a",
+        "sig": "603bf62403255952f9c1dc86029c88033aca22c060a835b62413027a425e60152df8acdcd93df15454c93680d794793c537a34d8045a08b45566775403d84cb9",
+        "context": {
+          "version": "v1",
+          "category": "weather/reykjavik",
+          "timestamp": 1784772648
+        }
+      }
+    },
+    {
+      "kind": "summary",
+      "tuples": [
+        {
+          "root": "e276349c3a0c075bdd26961cd47bf9bc0c956e46bcecfe0d99e872e11c96a46a",
+          "block": 0,
+          "valueSpent": "aggregated (OTS)",
+          "leafCount": 4
+        }
+      ]
+    },
+    {
+      "kind": "chainsig",
+      "sig": "b39177f2b9ed4150b3ac7efc07f9ac57d15ea347ae2db47baef0511e97adbc1387a999995c10cdb1e32c946d3697d0b269058be67f361bb96dabccd9e54bf0d1"
+    }
+  ]
+}

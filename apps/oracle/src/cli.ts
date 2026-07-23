@@ -27,8 +27,16 @@ import {
 } from "@top/core";
 import { MockAnchor, OpenTimestampsAnchor, type AnchorProvider } from "@top/anchor-ots";
 import * as store from "./store.ts";
-import { initOracle, observe, anchorDay, upgradeAnchors, auditLocal } from "./oracle.ts";
-import { fetchReykjavikWeather, textReading } from "./observe.ts";
+import {
+  initOracle,
+  observe,
+  anchorDay,
+  upgradeAnchors,
+  auditLocal,
+  describe,
+  indexChildren,
+} from "./oracle.ts";
+import { fetchReykjavikWeather, fetchReykjavikWeatherMetNo, textReading } from "./observe.ts";
 
 function todayUTC(): string {
   return new Date().toISOString().slice(0, 10);
@@ -70,6 +78,7 @@ async function main(): Promise<void> {
           dir: { type: "string" },
           category: { type: "string", default: "weather/reykjavik" },
           key: { type: "string" },
+          parent: { type: "string" },
           ots: { type: "boolean", default: false },
           "mock-pending": { type: "boolean", default: false },
           height: { type: "string" },
@@ -78,7 +87,13 @@ async function main(): Promise<void> {
       });
       const dir = requireDir(values.dir);
       const sk = values.key ? hexToBytes(values.key) : generateSecretKey();
-      const { index, branch } = await initOracle(dir, sk, values.category!, pickProvider(values));
+      const { index, branch } = await initOracle(
+        dir,
+        sk,
+        values.category!,
+        pickProvider(values),
+        values.parent ? hexToBytes(values.parent) : undefined,
+      );
       console.log(`initialized branch in ${dir}`);
       console.log(`  category:     ${index.category}`);
       console.log(`  pubkey:       ${index.pubkey}`);
@@ -86,6 +101,7 @@ async function main(): Promise<void> {
       console.log(
         `  genesis anchor: ${branch.genesisAnchor?.resolved?.status}${branch.genesisAnchor?.mock ? " (MOCK — not a real Bitcoin anchor)" : " (OpenTimestamps)"}`,
       );
+      if (values.parent) console.log(`  parent:       ${values.parent} (child half of the bilateral attestation)`);
       if (!values.key) console.log(`  secret key saved to ${store.keyPath(dir)} — BACK IT UP; it is gitignored`);
       break;
     }
@@ -96,6 +112,7 @@ async function main(): Promise<void> {
         options: {
           dir: { type: "string" },
           weather: { type: "boolean", default: false },
+          source: { type: "string", default: "open-meteo" },
           text: { type: "string" },
           json: { type: "string" },
           time: { type: "string" },
@@ -105,15 +122,52 @@ async function main(): Promise<void> {
       const timestamp = values.time ? Number(values.time) : nowUnix();
 
       let reading;
-      if (values.weather) reading = await fetchReykjavikWeather();
-      else if (values.json) reading = { datum: utf8ToBytes(values.json), summary: values.json.slice(0, 60) };
+      if (values.weather) {
+        if (values.source === "met-no") reading = await fetchReykjavikWeatherMetNo();
+        else if (values.source === "open-meteo") reading = await fetchReykjavikWeather();
+        else throw new Error(`observe: unknown --source ${values.source} (open-meteo | met-no)`);
+      } else if (values.json) reading = { datum: utf8ToBytes(values.json), summary: values.json.slice(0, 60) };
       else if (values.text) reading = textReading(values.text);
-      else throw new Error("observe: pass --weather, --json '<data>', or --text '<data>'");
+      else throw new Error("observe: pass --weather [--source met-no], --json '<data>', or --text '<data>'");
 
       const fp = observe(dir, reading.datum, timestamp);
       console.log(`observed: ${reading.summary}`);
       console.log(`  commitment: ${bytesToHex(fp.commitment)}`);
       console.log(`  queued for the next anchor`);
+      break;
+    }
+
+    case "describe": {
+      const { values } = parseArgs({
+        args: argv,
+        options: {
+          dir: { type: "string" },
+          schema: { type: "string" },
+          peers: { type: "string" },
+        },
+      });
+      const dir = requireDir(values.dir);
+      if (!values.schema) throw new Error("describe: --schema '<what leaves look like>' is required");
+      const peers = values.peers ? values.peers.split(",").map((s) => s.trim()) : [];
+      describe(dir, values.schema, peers);
+      console.log("self-description queued for the next anchor (§2b: the authority)");
+      break;
+    }
+
+    case "index": {
+      const { values } = parseArgs({
+        args: argv,
+        options: {
+          dir: { type: "string" },
+          children: { type: "string" },
+        },
+      });
+      const dir = requireDir(values.dir);
+      if (!values.children) throw new Error("index: --children <dir1,dir2,...> is required");
+      const childDirs = values.children.split(",").map((s) => s.trim());
+      indexChildren(dir, childDirs);
+      console.log(`index leaf queued cataloging ${childDirs.length} child branch(es) (§2b: the cache)`);
+      console.log("  a listed child is attested only if its genesis points back to this branch");
       break;
     }
 
@@ -227,7 +281,7 @@ async function main(): Promise<void> {
     }
 
     default:
-      console.log("usage: cli.ts <init|observe|anchor|upgrade|audit|show|verify> [options]");
+      console.log("usage: cli.ts <init|observe|describe|index|anchor|upgrade|audit|show|verify> [options]");
       process.exitCode = 2;
   }
 }
