@@ -2,7 +2,8 @@
 
 A reference implementation of the **Tree of Proof** — a Bitcoin-anchored substrate
 of signed, cost-priced commitments. It is the companion to the appendix ("The
-Implementation Sketch") of the book *Was Never About Money*.
+Implementation Sketch") of the book
+[*Was Never About Money*](https://book.satsrail.com).
 
 The book's appendix is a spec, not a product. Its closing line:
 

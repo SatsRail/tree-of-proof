@@ -1,8 +1,8 @@
 # Normative source
 
 The normative specification of the Tree of Proof is the appendix **"The
-Implementation Sketch"** in the book *Was Never About Money* (public reading
-surface: [book.satsrail.com](https://book.satsrail.com)). The narrative chapter
+Implementation Sketch"** in the book
+[*Was Never About Money*](https://book.satsrail.com). The narrative chapter
 "The Tree of Proof" gives the same architecture in prose.
 
 The appendix text is **not vendored into this repository**: it is a chapter of a
