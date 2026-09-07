@@ -1,10 +1,6 @@
 # Canonical serialization
 
-Everything that gets hashed or signed is built from one deterministic binary
-grammar (`packages/core/src/encoding.ts`). Raw JSON is **not** used in the hashed
-path — JSON canonicalization is fragile, and a single re-ordered key or reformatted
-number would change the bytes and break verification. JSON appears only at the I/O
-edges (what the oracle writes to disk, what the verifier UI reads).
+Protocol structures use a deterministic binary grammar (`packages/core/src/encoding.ts`). Observation payloads remain exact caller-supplied bytes. In the weather example those bytes are JSON text: reordering fields or changing number formatting changes the commitment. The binary wrapper does not semantically canonicalize the JSON observation. Published dataset JSON is decoded into the specified protocol fields before those fields are encoded and checked.
 
 ## Integers: canonical unsigned LEB128 varint
 

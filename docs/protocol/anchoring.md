@@ -37,26 +37,26 @@ once the calendar has anchored: it upgrades every pending proof (genesis + days)
 refreshes the cached resolutions, and the same dataset then verifies as
 **VERIFIED** with a concrete block height. Republish the dataset after upgrading.
 
-## The anchor tuple
+## Proof resolution and query results
 
-`core/anchor.ts` models the full appendix §2 anchor `A = (txid, header(h),
-inclusion_proof)` as a `ResolvedAnchor`. The adapter resolves an anchored root to
-`{ status, blockHeight, blockTime, txid }`. Modeling the whole tuple from day one
-means a later move to direct self-inscription (OP_RETURN or an ordinal witness
-path) does not reshape the verifier.
+The OTS adapter checks the receipt's digest against the requested root, then uses external verification services to look for Bitcoin attestations. Its returned resolution is cached in the published dataset.
+
+The current CLI/browser query resolver trusts that cache. It does not itself verify the OTS proof, even though it audits the local signed history. A published CONFIRMED value can therefore produce a VERIFIED query result without an independently checked Bitcoin proof. The [book-example audit](../reviews/2026-09-07-book-example.md) reproduces this limitation. The read path needs checked proof resolution before its label can support the stronger claim.
+
+A compact status object does not carry a complete verification path. Preserve the actual receipt, verify its root binding, and state how the Bitcoin history used by the verifier is authenticated.
 
 ## The Value force under OTS (an honesty note)
 
-Appendix §3 reports Value as two separate signals: `fee = fee_paid(h)` (the
-inscriber's own sacrifice) and `work = chainwork(tip) − chainwork(h)` (what the
+Appendix §3 reports Value as two separate signals: `fee = fee_paid(h)` (the anchoring transaction's fee) and `work = chainwork(tip) − chainwork(h)` (what the
 network piled on top).
 
 Under OpenTimestamps there is **no meaningful per-oracle fee**: the anchoring
 transaction is shared across thousands of aggregated hashes, so no single oracle
 "paid" for its root. We therefore:
 
-- report `work` honestly (it is real — the OTS proof pins the root to a specific
-  block, and chainwork above that block is a fact), and
+- compute `work` only when the caller supplies chainwork at the tip and anchor;
+  otherwise `computeForces` returns null. A timestamp receipt alone does not
+  supply validated chainwork, and
 - report `fee` as the literal string **`"aggregated (OTS)"`** rather than
   fabricating a number.
 
@@ -64,12 +64,6 @@ A genuine per-root fee only exists once the oracle self-inscribes (a later-phase
 anchoring adapter). Pretending otherwise would corrupt the exact signal the four
 forces exist to preserve. See `core/forces.ts`.
 
-## The "no referee" trust boundary
+## Bitcoin-chain trust boundary
 
-Appendix §1: verifiability without a referee. The honest edge is that confirming a
-Merkle root really sits in a Bitcoin block ultimately wants a Bitcoin full node,
-which a browser cannot run. The verifier's block-header source
-(`anchor-ots/bitcoin-header.ts`) is therefore an **explicit, swappable trust
-assumption**: for the MVP it cross-checks headers from one or more public
-explorers; a deeper audit points it at your own node or a shipped chainwork
-checkpoint. This is documented as a knob, not hidden as a default.
+The adapter uses public explorer verification services and obtains a block time through a configurable source. That is an external trust assumption. Choosing another time source alone does not make the client independently validate Bitcoin consensus or chainwork. A complete independent verification policy needs a validated chain source and a read path that actually checks the proof against it. No such policy is established merely by displaying a block height.

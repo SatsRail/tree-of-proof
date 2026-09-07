@@ -1,0 +1,12 @@
+{
+  "source_repository": "SatsRail/book",
+  "source_commit": "323c668ee790fd3a5d75329caab60b1da7e4366b",
+  "status": "Historical design and research snapshot; not the implemented v1 byte specification",
+  "files": {
+    "27-the-externality.md": "57fde5cf0951708dc7bdc8db9c9e1605c7d718dcc2477b88e76fe8ce54296697",
+    "28-the-tree-of-proof.md": "d9edb03c1676e9bd7ba53a15baefbb6061c29643235a2d24a2e20d6909cd8f6a",
+    "32-democracy-for-enemies.md": "4c4ddb2c8e3940c0a0f912408c94e47d85f8c2519a716672178f6d71a7411f37",
+    "33-bodies-that-believe.md": "67f516c1081bad29c641330a8238f17bd3bca429c5020f0c1e6508c91743c9c9",
+    "37-appendix-implementation-sketch.md": "c094ad30429f036f6d05e5e894387eb0ea4c336ce05e71d0dd4af6d2d43218c8"
+  }
+}

@@ -1,6 +1,12 @@
 # Roadmap
 
-Phases follow the appendix's own §10 build order, smallest honest instance first.
+Phases follow the archived sketch's §10 build order, smallest useful instance first. See [specification boundaries](docs/spec/README.md) before treating a book change as a protocol change.
+
+## Verification prerequisite identified September 7, 2026
+
+The [book-example audit](docs/reviews/2026-09-07-book-example.md) found that CLI/browser queries trust the published confirmation cache. Before claiming independent end-to-end verification, connect their read path to checked proof resolution, distinguish missing proof data and network failures, and state the Bitcoin-chain trust policy. Preserve the existing signed examples; format changes need their own version decision. The extraction does not implement this fix.
+
+The checked-in receipts remain pending. The historical completion labels below refer to implemented components, not completed Bitcoin proofs or established institutional benefits.
 
 ## Phase 0 — Foundations (done)
 

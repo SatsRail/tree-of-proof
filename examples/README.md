@@ -1,6 +1,6 @@
-# Examples — a real, live grove
+# Historical example branches
 
-Everything here is real: three branches whose geneses and roots were submitted to
+These are retained example records, not a claim of continuous operation. Three branches have receipts for submissions to
 the **actual OpenTimestamps calendars** (2026-07-22/23), observing real weather
 feeds. None of it is a regenerable fixture — these are historical records. Each
 branch's signing key lives in its `key.json`, which is **gitignored: back them up
@@ -10,6 +10,8 @@ Phase 3 mechanic).
 [`grove.json`](grove.json) is the map: genesis hash → URL. It carries zero
 authority — every entry is checkable by fetching the branch, recomputing its
 genesis hash, and auditing its chain (see `docs/adr/0003-grove.md`).
+
+The [September 7, 2026 audit](../docs/reviews/2026-09-07-book-example.md) checks these records without modifying them. All retained receipts contain pending attestations. Local history checks pass, but the query verifier trusts a confirmation cache; its badge alone is not proof of Bitcoin anchoring.
 
 ## The three branches
 

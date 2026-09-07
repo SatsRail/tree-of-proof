@@ -1,0 +1,114 @@
+{
+  "scope": "Local signatures/history, supplied-byte mismatch, OTS file-hash binding, and cache-trust probe. No Bitcoin chain verification.",
+  "branches": {
+    "oracle-a": {
+      "linksVerified": 2
+    },
+    "oracle-b": {
+      "linksVerified": 1
+    },
+    "weather": {
+      "linksVerified": 1
+    }
+  },
+  "proofs": [
+    {
+      "branch": "oracle-a",
+      "record": "genesis",
+      "cachedStatus": "PENDING",
+      "mock": false,
+      "attestationTypes": [
+        "pending",
+        "pending",
+        "pending",
+        "pending"
+      ]
+    },
+    {
+      "branch": "oracle-a",
+      "record": "2026-07-22",
+      "cachedStatus": "PENDING",
+      "mock": false,
+      "attestationTypes": [
+        "pending",
+        "pending",
+        "pending",
+        "pending"
+      ]
+    },
+    {
+      "branch": "oracle-a",
+      "record": "2026-07-23",
+      "cachedStatus": "PENDING",
+      "mock": false,
+      "attestationTypes": [
+        "pending",
+        "pending",
+        "pending",
+        "pending"
+      ]
+    },
+    {
+      "branch": "oracle-b",
+      "record": "genesis",
+      "cachedStatus": "PENDING",
+      "mock": false,
+      "attestationTypes": [
+        "pending",
+        "pending",
+        "pending",
+        "pending"
+      ]
+    },
+    {
+      "branch": "oracle-b",
+      "record": "2026-07-23",
+      "cachedStatus": "PENDING",
+      "mock": false,
+      "attestationTypes": [
+        "pending",
+        "pending",
+        "pending",
+        "pending"
+      ]
+    },
+    {
+      "branch": "weather",
+      "record": "genesis",
+      "cachedStatus": "PENDING",
+      "mock": false,
+      "attestationTypes": [
+        "pending",
+        "pending",
+        "pending",
+        "pending"
+      ]
+    },
+    {
+      "branch": "weather",
+      "record": "2026-07-23",
+      "cachedStatus": "PENDING",
+      "mock": false,
+      "attestationTypes": [
+        "pending",
+        "pending",
+        "pending",
+        "pending"
+      ]
+    }
+  ],
+  "record": {
+    "source": "open-meteo",
+    "station": "reykjavik",
+    "at": "2026-07-23T00:30",
+    "tempC": 10.1,
+    "windMs": 22,
+    "hPa": 1007.6
+  },
+  "laterDisclosure": "json{source,station,at,tempC,windMs,hPa} — windMs in m/s from day 2 (day 1 committed km/h under this name; immutable)",
+  "originalQuery": "PENDING",
+  "alteredBytesQuery": "REJECTED",
+  "rewriteRejected": true,
+  "dropRejected": true,
+  "forgedConfirmedCacheResult": "VERIFIED"
+}
